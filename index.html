@@ -972,6 +972,7 @@
           </svg>
         </div>
         <h2>Stack Counting Tool</h2>
+        <p>Sign in to continue</p>
       </div>
       <div class="auth-body">
         <div id="authError" class="auth-error"></div>
@@ -1008,7 +1009,7 @@
             </svg>
           </div>
           <div>
-            <h1>Stack Counting Sheet</h1>
+            <h1>Stack Counting Tool</h1>
           </div>
         </div>
         <div class="user-bar">
@@ -1200,16 +1201,36 @@
               <button type="button" class="btn btn-outline btn-sm" id="repTab-summary" onclick="switchReportSubTab('summary')">2. Stack-Wise Summary</button>
               <button type="button" class="btn btn-outline btn-sm" id="repTab-counting" onclick="switchReportSubTab('counting')">3. Counting Sheet</button>
             </div>
-            <div id="reportLiveSearchWrap" style="display:none; align-items:center; gap:8px; margin-left:auto;">
-              <label for="reportStackSearch" style="font-weight:600; color:var(--slate-700);">Search Stack No.:</label>
-              <input
-                type="text"
-                id="reportStackSearch"
-                class="input"
-                style="width:210px; padding:6px 10px; font-size:13px;"
-                placeholder="e.g. S-01"
-                oninput="renderReportPage()"
-              />
+            <div id="reportLiveSearchWrap" style="display:none; flex-wrap:wrap; align-items:center; gap:10px; margin-left:auto;">
+              <div style="display:flex; align-items:center; gap:6px;">
+                <label for="reportShedFilter" style="font-weight:600; color:var(--slate-700);">Shed:</label>
+                <select id="reportShedFilter" class="select" style="width:auto; min-width:110px; padding:6px 10px; font-size:13px;" onchange="onReportShedChange()">
+                  <option value="ALL">All Sheds</option>
+                </select>
+              </div>
+              <div style="position:relative;">
+                <button type="button" class="btn btn-outline btn-sm" id="multiStackBtn" onclick="toggleMultiStackMenu(event)">
+                  Stacks: All &#9662;
+                </button>
+                <div id="multiStackMenu" style="display:none; position:absolute; right:0; top:calc(100% + 4px); z-index:50; background:var(--white); border:1px solid var(--slate-300); border-radius:8px; box-shadow:var(--shadow-lg); min-width:210px; max-height:260px; overflow-y:auto; padding:8px;">
+                  <div style="display:flex; justify-content:space-between; gap:6px; margin-bottom:6px; padding-bottom:6px; border-bottom:1px solid var(--slate-200);">
+                    <button type="button" class="btn btn-outline btn-sm" style="padding:3px 8px; font-size:11px;" onclick="selectAllReportStacks(true)">Select All</button>
+                    <button type="button" class="btn btn-outline btn-sm" style="padding:3px 8px; font-size:11px;" onclick="selectAllReportStacks(false)">Clear</button>
+                  </div>
+                  <div id="multiStackList" style="display:grid; gap:4px; font-size:12.5px;"></div>
+                </div>
+              </div>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <label for="reportStackSearch" style="font-weight:600; color:var(--slate-700);">Search:</label>
+                <input
+                  type="text"
+                  id="reportStackSearch"
+                  class="input"
+                  style="width:160px; padding:6px 10px; font-size:13px;"
+                  placeholder="e.g. 1A32"
+                  oninput="renderReportPage()"
+                />
+              </div>
             </div>
           </div>
         </div>
@@ -2515,6 +2536,23 @@
     // TAB 3: PRINT / EXPORT REPORT (3 SUB-TABS)
     // =========================================================
     let activeReportSubTab = 'commodity';
+    let selectedReportStacks = new Set(); // empty means "All"
+
+    // Extract Shed No.: digits up to alphabet(s), e.g. 1A32 -> 1A, 10A05 -> 10A
+    function extractShedNo(stackNo) {
+      const s = String(stackNo || '').trim().toUpperCase();
+      const m = s.match(/^(\d+[A-Z]+)/);
+      if (m) return m[1];
+      const fallback = s.match(/^([A-Z0-9]+?)-/);
+      return fallback ? fallback[1] : (s ? s : 'Other');
+    }
+
+    function compareStackNoAsc(a, b) {
+      return String(a.stackNo || '').localeCompare(String(b.stackNo || ''), undefined, {
+        numeric: true,
+        sensitivity: 'base'
+      });
+    }
 
     function switchReportSubTab(subTab) {
       activeReportSubTab = subTab;
@@ -2528,20 +2566,112 @@
       if (searchWrap) {
         searchWrap.style.display = (subTab === 'summary' || subTab === 'counting') ? 'flex' : 'none';
       }
+      populateReportStackFilter();
       renderReportPage();
     }
 
     function populateReportStackFilter() {
-      // Kept for compatibility with existing callers; search is now live by Stack No.
-      return;
+      const shedSel = document.getElementById('reportShedFilter');
+      if (!shedSel) return;
+      const prevShed = shedSel.value || 'ALL';
+      const sheds = Array.from(new Set(state.stacks.map(s => extractShedNo(s.stackNo))))
+        .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
+      shedSel.innerHTML = `<option value="ALL">All Sheds</option>` +
+        sheds.map(sh => `<option value="${esc(sh)}">Shed ${esc(sh)}</option>`).join('');
+      if (prevShed === 'ALL' || sheds.includes(prevShed)) {
+        shedSel.value = prevShed;
+      } else {
+        shedSel.value = 'ALL';
+      }
+      renderMultiStackChecklist();
     }
 
+    function onReportShedChange() {
+      selectedReportStacks.clear();
+      renderMultiStackChecklist();
+      renderReportPage();
+    }
+
+    function renderMultiStackChecklist() {
+      const listEl = document.getElementById('multiStackList');
+      const btnEl = document.getElementById('multiStackBtn');
+      if (!listEl || !btnEl) return;
+
+      const shedVal = document.getElementById('reportShedFilter')?.value || 'ALL';
+      const baseStacks = [...state.stacks]
+        .filter(s => shedVal === 'ALL' || extractShedNo(s.stackNo) === shedVal)
+        .filter(s => activeReportSubTab !== 'counting' || calcStackTotals(s).totalBags > 0)
+        .sort(compareStackNoAsc);
+
+      listEl.innerHTML = baseStacks.map(s => {
+        const checked = selectedReportStacks.has(s.id) ? 'checked' : '';
+        return `
+          <label class="checkbox-label" style="font-weight:500; padding:2px 4px; border-radius:4px;">
+            <input type="checkbox" ${checked} onchange="toggleReportStackSelection('${s.id}', this.checked)" />
+            <span>${esc(s.stackNo)} <span style="color:var(--slate-500); font-size:11px;">(${esc(extractShedNo(s.stackNo))})</span></span>
+          </label>
+        `;
+      }).join('') || `<span style="color:var(--slate-500); padding:4px;">No stacks</span>`;
+
+      if (selectedReportStacks.size === 0) {
+        btnEl.innerHTML = 'Stacks: All &#9662;';
+      } else {
+        btnEl.innerHTML = `Stacks: ${selectedReportStacks.size} Selected &#9662;`;
+      }
+    }
+
+    function toggleMultiStackMenu(event) {
+      event.stopPropagation();
+      const menu = document.getElementById('multiStackMenu');
+      if (!menu) return;
+      const isOpen = menu.style.display === 'block';
+      menu.style.display = isOpen ? 'none' : 'block';
+      if (!isOpen) renderMultiStackChecklist();
+    }
+
+    function toggleReportStackSelection(stackId, isChecked) {
+      if (isChecked) selectedReportStacks.add(stackId);
+      else selectedReportStacks.delete(stackId);
+      renderMultiStackChecklist();
+      renderReportPage();
+    }
+
+    function selectAllReportStacks(selectAll) {
+      selectedReportStacks.clear();
+      if (selectAll) {
+        const shedVal = document.getElementById('reportShedFilter')?.value || 'ALL';
+        state.stacks
+          .filter(s => shedVal === 'ALL' || extractShedNo(s.stackNo) === shedVal)
+          .filter(s => activeReportSubTab !== 'counting' || calcStackTotals(s).totalBags > 0)
+          .forEach(s => selectedReportStacks.add(s.id));
+      }
+      renderMultiStackChecklist();
+      renderReportPage();
+    }
+
+    document.addEventListener('click', (e) => {
+      const menu = document.getElementById('multiStackMenu');
+      const btn = document.getElementById('multiStackBtn');
+      if (menu && menu.style.display === 'block' && !menu.contains(e.target) && e.target !== btn) {
+        menu.style.display = 'none';
+      }
+    });
+
     function getFilteredReportStacks() {
-      if (activeReportSubTab === 'commodity') return state.stacks;
+      if (activeReportSubTab === 'commodity') {
+        return [...state.stacks].sort(compareStackNoAsc);
+      }
+
+      const shedVal = document.getElementById('reportShedFilter')?.value || 'ALL';
       const searchEl = document.getElementById('reportStackSearch');
       const q = (searchEl ? searchEl.value : '').trim().toLowerCase();
-      if (!q) return state.stacks;
-      return state.stacks.filter(s => (s.stackNo || '').toLowerCase().includes(q));
+
+      return state.stacks
+        .filter(s => shedVal === 'ALL' || extractShedNo(s.stackNo) === shedVal)
+        .filter(s => selectedReportStacks.size === 0 || selectedReportStacks.has(s.id))
+        .filter(s => !q || (s.stackNo || '').toLowerCase().includes(q))
+        .filter(s => activeReportSubTab !== 'counting' || calcStackTotals(s).totalBags > 0)
+        .sort(compareStackNoAsc);
     }
 
     function renderReportPage() {
@@ -2612,6 +2742,7 @@
           const t = calcStackTotals(s);
           return `
             <tr>
+              <td><strong>${esc(extractShedNo(s.stackNo))}</strong></td>
               <td><strong>${esc(s.stackNo)}</strong></td>
               <td>${esc(s.commodity)}</td>
               <td class="tabular">${esc(s.dateOfStorage || '-')}</td>
@@ -2627,6 +2758,7 @@
           <table class="report-table">
             <thead>
               <tr>
+                <th>Shed No.</th>
                 <th>Stack No.</th>
                 <th>Commodity</th>
                 <th>Date of Storage</th>
@@ -2636,9 +2768,9 @@
               </tr>
             </thead>
             <tbody>
-              ${rows || '<tr><td colspan="6" class="text-center">No matching stacks found.</td></tr>'}
+              ${rows || '<tr><td colspan="7" class="text-center">No matching stacks found.</td></tr>'}
               <tr style="background:var(--slate-100); font-weight:800;">
-                <td colspan="3" class="text-right">Grand Total:</td>
+                <td colspan="4" class="text-right">Grand Total:</td>
                 <td class="text-right tabular">${anyBook ? fmtIN(grandBook) : '-'}</td>
                 <td class="text-right tabular">${fmtIN(grandCounted)}</td>
                 <td class="text-right tabular">${formatVarianceText(grandVariance)}</td>
@@ -2668,7 +2800,7 @@
           return `
             <div class="report-stack-card">
               <div class="report-stack-head">
-                <div><strong>Stack No.:</strong> ${esc(s.stackNo)} &nbsp;|&nbsp; <strong>Commodity:</strong> ${esc(s.commodity)}</div>
+                <div><strong>Shed:</strong> ${esc(extractShedNo(s.stackNo))} &nbsp;|&nbsp; <strong>Stack No.:</strong> ${esc(s.stackNo)} &nbsp;|&nbsp; <strong>Commodity:</strong> ${esc(s.commodity)}</div>
                 <div><strong>Date of Storage:</strong> <span class="tabular">${esc(s.dateOfStorage || '-')}</span></div>
               </div>
               <table class="report-table">
@@ -2728,7 +2860,6 @@
         </div>
 
         ${contentHtml}
-
         <div class="signatures">
           <div>
             <div class="sig-line">Prepared By</div>
