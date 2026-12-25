@@ -1,0 +1,2968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Godown Stack Counting Sheet</title>
+  <style>
+    :root {
+      --navy: #0f172a;
+      --slate-900: #0f172a;
+      --slate-800: #1e293b;
+      --slate-700: #334155;
+      --slate-600: #475569;
+      --slate-500: #64748b;
+      --slate-400: #94a3b8;
+      --slate-300: #cbd5e1;
+      --slate-200: #e2e8f0;
+      --slate-100: #f1f5f9;
+      --slate-50: #f8fafc;
+      --white: #ffffff;
+      --indigo: #4f46e5;
+      --indigo-dark: #4338ca;
+      --indigo-soft: #eef2ff;
+      --indigo-border: #c7d2fe;
+      --emerald: #059669;
+      --emerald-dark: #047857;
+      --emerald-soft: #ecfdf5;
+      --emerald-border: #a7f3d0;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --amber-border: #fde68a;
+      --rose: #e11d48;
+      --rose-dark: #be123c;
+      --rose-soft: #fff1f2;
+      --rose-border: #fecdd3;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-lg: 0 18px 36px -12px rgba(15, 23, 42, 0.25);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--slate-100);
+      color: var(--slate-900);
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* Sticky Top Header */
+    .top-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--navy);
+      color: var(--white);
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.25);
+    }
+    .header-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 12px 16px 0;
+    }
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--indigo);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .brand-icon svg {
+      width: 22px;
+      height: 22px;
+      color: var(--white);
+    }
+    .brand h1 {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+    .brand p {
+      font-size: 11.5px;
+      color: var(--slate-400);
+    }
+
+    /* Header Editable Metadata */
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .meta-field label {
+      display: block;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--slate-400);
+      margin-bottom: 3px;
+      font-weight: 600;
+    }
+    .meta-field input {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: var(--white);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 500;
+      outline: none;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .meta-field input:focus {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: #818cf8;
+    }
+    .meta-field input::placeholder {
+      color: var(--slate-500);
+    }
+    .meta-field input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(1);
+      opacity: 0.85;
+      cursor: pointer;
+    }
+
+    /* Navigation Tabs */
+    .nav-tabs {
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+    }
+    .nav-tab {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--slate-300);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 10px 18px;
+      border-top-left-radius: 10px;
+      border-top-right-radius: 10px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .nav-tab:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--white);
+    }
+    .nav-tab.active {
+      background: var(--slate-100);
+      color: var(--slate-900);
+      font-weight: 700;
+    }
+
+    /* Main Layout */
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 16px;
+      padding-bottom: 64px;
+    }
+    .tab-panel {
+      display: none;
+    }
+    .tab-panel.active {
+      display: block;
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .kpi-card {
+      background: var(--white);
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+    }
+    /* Header Editable Metadata */
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .kpi-card .kpi-value {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--slate-900);
+      margin-top: 4px;
+    }
+    .kpi-card.indigo .kpi-value {
+      color: var(--indigo);
+    }
+    .kpi-card.emerald .kpi-value {
+      color: var(--emerald-dark);
+    }
+    .kpi-card.amber .kpi-value {
+      color: var(--amber);
+    }
+
+    /* Card */
+    .card {
+      background: var(--white);
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+    .card-header {
+      padding: 14px 16px;
+      background: var(--slate-50);
+      border-bottom: 1px solid var(--slate-200);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--slate-900);
+    }
+    .card-subtitle {
+      font-size: 12px;
+      color: var(--slate-500);
+    }
+    .card-body {
+      padding: 16px;
+    }
+
+    /* Buttons */
+    .btn {
+      appearance: none;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .btn:active {
+      transform: scale(0.98);
+    }
+    .btn-primary {
+      background: var(--indigo);
+      color: var(--white);
+    }
+    .btn-primary:hover {
+      background: var(--indigo-dark);
+    }
+    .btn-emerald {
+      background: var(--emerald);
+      color: var(--white);
+    }
+    .btn-emerald:hover {
+      background: var(--emerald-dark);
+    }
+    .btn-navy {
+      background: var(--navy);
+      color: var(--white);
+    }
+    .btn-navy:hover {
+      background: var(--slate-800);
+    }
+    .btn-outline {
+      background: var(--white);
+      color: var(--slate-800);
+      border-color: var(--slate-300);
+    }
+    .btn-outline:hover {
+      background: var(--slate-50);
+    }
+    .btn-danger-outline {
+      background: var(--white);
+      color: var(--rose);
+      border-color: var(--rose-border);
+    }
+    .btn-danger-outline:hover {
+      background: var(--rose-soft);
+    }
+    .btn-danger {
+      background: var(--rose);
+      color: var(--white);
+    }
+    .btn-danger:hover {
+      background: var(--rose-dark);
+    }
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* Inputs */
+    .input, .select {
+      width: 100%;
+      border: 1px solid var(--slate-300);
+      background: var(--white);
+      color: var(--slate-900);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .input:focus, .select:focus {
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+    }
+    .input-lg {
+      padding: 9px 12px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .form-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--slate-700);
+      margin-bottom: 4px;
+    }
+
+    /* Toolbar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .search-input {
+      flex: 1;
+      min-width: 220px;
+      max-width: 360px;
+    }
+
+    /* Data Tables */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    table.data-table th {
+      background: var(--slate-100);
+      color: var(--slate-800);
+      font-weight: 700;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      padding: 10px 12px;
+      border-bottom: 2px solid var(--slate-300);
+      text-align: left;
+      white-space: nowrap;
+    }
+    table.data-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--slate-200);
+      vertical-align: middle;
+    }
+    table.data-table tbody tr:hover {
+      background: var(--slate-50);
+    }
+    table.data-table tfoot td {
+      background: var(--indigo-soft);
+      border-top: 2px solid var(--indigo-border);
+      font-weight: 800;
+      color: var(--navy);
+      padding: 12px;
+      font-size: 13.5px;
+    }
+    .text-right { text-align: right !important; }
+    .text-center { text-align: center !important; }
+
+    /* Variance & Status Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge-emerald {
+      background: var(--emerald-soft);
+      color: var(--emerald-dark);
+      border: 1px solid var(--emerald-border);
+    }
+    .badge-rose {
+      background: var(--rose-soft);
+      color: var(--rose-dark);
+      border: 1px solid var(--rose-border);
+    }
+    .badge-slate {
+      background: var(--slate-100);
+      color: var(--slate-600);
+      border: 1px solid var(--slate-300);
+    }
+    .badge-indigo {
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      border: 1px solid var(--indigo-border);
+    }
+
+    /* Counting Entry Selector Bar */
+    .selector-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 10px;
+    }
+    .selector-main {
+      flex: 1;
+      min-width: 260px;
+    }
+
+    /* Selected Stack Info Banner */
+    .stack-banner {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 10px;
+      background: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      margin-top: 14px;
+    }
+    .banner-item span {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--slate-500);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .banner-item strong {
+      display: block;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--slate-900);
+      margin-top: 2px;
+    }
+    .banner-item.highlight strong {
+      color: var(--emerald-dark);
+      font-size: 18px;
+    }
+
+    /* Plan Live Wrap */
+    .plan-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .plan-badge {
+      font-size: 11px;
+      font-weight: 800;
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      border: 1px solid var(--indigo-border);
+      padding: 4px 7px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+    .formula-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      color: var(--slate-700);
+      background: var(--slate-100);
+      padding: 4px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+      display: inline-block;
+    }
+
+    /* Counting Footer Summary */
+    .counting-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: var(--emerald-soft);
+      border: 1px solid var(--emerald-border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin-top: 14px;
+    }
+    .footer-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 24px;
+      align-items: center;
+    }
+    .metric-block span {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: #065f46;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .metric-block strong {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--slate-900);
+    }
+    .metric-block.grand strong {
+      font-size: 26px;
+      color: var(--emerald-dark);
+    }
+
+    /* Report Filter Controls */
+    .report-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--slate-200);
+      font-size: 13px;
+    }
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+      color: var(--slate-700);
+      cursor: pointer;
+    }
+    .checkbox-label input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--indigo);
+    }
+
+    /* Print Report Sheet */
+    .report-sheet {
+      background: var(--white);
+      border: 1px solid var(--slate-300);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+    .report-header {
+      text-align: center;
+      border-bottom: 2px solid var(--navy);
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+    }
+    .report-header h2 {
+      font-size: 20px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--navy);
+    }
+    .report-header p {
+      font-size: 12px;
+      color: var(--slate-600);
+      margin-top: 2px;
+    }
+    .report-meta {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 16px;
+      font-size: 12.5px;
+    }
+    .report-meta td {
+      border: 1px solid var(--slate-400);
+      padding: 6px 10px;
+    }
+    .report-meta .lbl {
+      font-weight: 700;
+      background: var(--slate-100);
+      width: 18%;
+    }
+    .report-section-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--navy);
+      margin: 18px 0 8px;
+      padding-bottom: 4px;
+      border-bottom: 1.5px solid var(--slate-700);
+    }
+    .report-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      margin-bottom: 12px;
+    }
+    .report-table th,
+    .report-table td {
+      border: 1px solid var(--slate-400);
+      padding: 6px 8px;
+    }
+    .report-table th {
+      background: var(--slate-200);
+      font-weight: 700;
+      text-align: left;
+    }
+    .report-stack-card {
+      border: 1px solid var(--slate-500);
+      border-radius: 6px;
+      margin-bottom: 14px;
+      overflow: hidden;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .report-stack-head {
+      background: var(--slate-100);
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--slate-500);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+    }
+    .report-stack-card .report-table {
+      margin-bottom: 0;
+    }
+    .report-stack-card .report-table th,
+    .report-stack-card .report-table td {
+      border-left: none;
+      border-right: none;
+      border-color: var(--slate-300);
+    }
+    .report-stack-card .report-table tr:first-child th {
+      border-top: none;
+    }
+    .report-subtotal-row {
+      background: var(--emerald-soft);
+      font-weight: 800;
+    }
+    .report-grand-banner {
+      background: var(--navy);
+      color: var(--white);
+      padding: 10px 14px;
+      border-radius: 6px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 15px;
+      font-weight: 800;
+      margin-top: 14px;
+    }
+    .signatures {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 28px;
+      margin-top: 48px;
+      text-align: center;
+      font-size: 12px;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .sig-line {
+      border-top: 1px solid var(--slate-700);
+      padding-top: 6px;
+      font-weight: 700;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-box {
+      background: var(--white);
+      border-radius: var(--radius);
+      max-width: 440px;
+      width: 100%;
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+    }
+    .modal-header {
+      padding: 14px 16px;
+      background: var(--slate-50);
+      border-bottom: 1px solid var(--slate-200);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-header h3 {
+      font-size: 15.5px;
+      font-weight: 800;
+    }
+    .modal-body {
+      padding: 16px;
+      display: grid;
+      gap: 12px;
+    }
+    .modal-footer {
+      padding: 12px 16px;
+      border-top: 1px solid var(--slate-200);
+      background: var(--slate-50);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--navy);
+      color: var(--white);
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow-lg);
+      z-index: 80;
+      display: none;
+    }
+    .toast.show {
+      display: block;
+    }
+
+    /* Login / Auth Overlay */
+    .auth-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #312e81 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-y: auto;
+    }
+    .auth-screen.hidden {
+      display: none;
+    }
+    .auth-card {
+      background: var(--white);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 440px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+    }
+    .auth-head {
+      background: var(--navy);
+      color: var(--white);
+      padding: 22px 24px;
+      text-align: center;
+    }
+    .auth-head h2 {
+      font-size: 20px;
+      font-weight: 800;
+      margin-top: 8px;
+    }
+    .auth-head p {
+      font-size: 12.5px;
+      color: var(--slate-400);
+      margin-top: 4px;
+    }
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--slate-100);
+      padding: 4px;
+      margin: 16px 24px 0;
+      border-radius: 10px;
+      gap: 4px;
+    }
+    .auth-tab {
+      border: none;
+      background: transparent;
+      padding: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--slate-600);
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .auth-tab.active {
+      background: var(--white);
+      color: var(--indigo);
+      box-shadow: var(--shadow);
+    }
+    .auth-body {
+      padding: 20px 24px 24px;
+      display: grid;
+      gap: 12px;
+    }
+    .auth-error {
+      background: var(--rose-soft);
+      border: 1px solid var(--rose-border);
+      color: var(--rose-dark);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      display: none;
+    }
+    .auth-note {
+      background: var(--indigo-soft);
+      border: 1px solid var(--indigo-border);
+      color: var(--indigo-dark);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+    }
+
+    /* User bar in header */
+    .user-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .user-pill {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--white);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .godown-select-header {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: var(--white);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      outline: none;
+      cursor: pointer;
+    }
+    .godown-select-header option {
+      background: var(--navy);
+      color: var(--white);
+    }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .meta-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .stack-banner {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+    @media (max-width: 640px) {
+      .meta-grid, .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+      .stack-banner {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .report-sheet {
+        padding: 14px;
+      }
+      .signatures {
+        gap: 12px;
+      }
+      .nav-tab {
+        padding: 9px 12px;
+        font-size: 12px;
+      }
+    }
+
+    /* A4 Print Styles */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 10mm;
+      }
+      body {
+        background: #fff !important;
+        color: #000 !important;
+      }
+      .no-print,
+      .top-header,
+      .modal-backdrop,
+      .toast {
+        display: none !important;
+      }
+      .container {
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .tab-panel {
+        display: none !important;
+      }
+      #tab-report {
+        display: block !important;
+      }
+      .report-sheet {
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+      }
+      .report-table th,
+      .report-stack-head,
+      .report-subtotal-row,
+      .report-meta .lbl,
+      .report-grand-banner {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- AUTHENTICATION / LOGIN SCREEN -->
+  <div id="authScreen" class="auth-screen">
+    <div class="auth-card">
+      <div class="auth-head">
+        <div class="brand-icon" style="margin:0 auto; width:44px; height:44px;">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+          </svg>
+        </div>
+        <h2>Godown Stack Counting Sheet</h2>
+        <p>Multi-Godown Access Portal &bull; Sign in to continue</p>
+      </div>
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="authTabLogin" onclick="switchAuthMode('login')">Sign In</button>
+        <button class="auth-tab" id="authTabSignup" onclick="switchAuthMode('signup')">Register</button>
+      </div>
+      <div class="auth-body">
+        <div id="authError" class="auth-error"></div>
+        <div id="authFirebaseNotice" class="auth-note">
+          Connected to Firebase Cloud (<strong>countingsheet-901a9</strong>). Sign in or create an account to access your godown records.
+        </div>
+
+        <div id="authNameWrap" style="display:none;">
+          <label class="form-label" for="authName">Full Name</label>
+          <input type="text" id="authName" class="input" placeholder="e.g. Rajesh Kumar" />
+        </div>
+        <div>
+          <label class="form-label" for="authEmail">Email / User ID</label>
+          <input type="email" id="authEmail" class="input" placeholder="e.g. xxxxxxxxx@gmail.com" autocomplete="username" />
+        </div>
+        <div>
+          <label class="form-label" for="authPassword">Password</label>
+          <input type="password" id="authPassword" class="input" placeholder="Enter password" autocomplete="current-password" />
+        </div>
+
+        <button class="btn btn-primary" id="authSubmitBtn" style="width:100%; padding:10px;" onclick="handleAuthSubmit()">Sign In</button>
+
+        <div id="forgotPasswordWrap" style="text-align:center;">
+          <button type="button" class="btn btn-outline btn-sm" style="border:none; background:transparent; color:var(--indigo); font-size:12px;" onclick="handleForgotPassword()">Forgot Password?</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STICKY TOP HEADER -->
+  <header class="top-header no-print">
+    <div class="header-inner">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-icon">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+            </svg>
+          </div>
+          <div>
+            <h1>Godown Stack Counting Sheet</h1>
+            <p>Formula: (Blocks &times; Stack Plan Sum &times; Height) + Loose Bags = Row Total</p>
+          </div>
+        </div>
+        <div class="user-bar">
+          <select id="adminGodownSwitcher" class="godown-select-header" style="display:none;" onchange="onAdminSwitchGodown(this.value)"></select>
+          <span class="user-pill" id="headerUserPill">Not Signed In</span>
+          <button class="btn btn-outline btn-sm" style="background:rgba(255,255,255,0.1); color:#fff; border-color:rgba(255,255,255,0.28);" onclick="handleLogout()">Logout</button>
+        </div>
+      </div>
+
+      <!-- Editable Global Metadata -->
+      <div class="meta-grid">
+        <div class="meta-field">
+          <label for="metaGodown">Godown / Depot Name</label>
+          <input type="text" id="metaGodown" placeholder="e.g. Central Godown - Unit 1" />
+        </div>
+        <div class="meta-field">
+          <label for="metaDate">Report Date</label>
+          <input type="date" id="metaDate" />
+        </div>
+        <div class="meta-field">
+          <label for="metaOfficer">Prepared By</label>
+          <input type="text" id="metaOfficer" placeholder="e.g. Inspector Name" />
+        </div>
+        <div class="meta-field">
+          <label for="metaCheckedBy">Checked By</label>
+          <input type="text" id="metaCheckedBy" placeholder="e.g. Supervisor Name" />
+        </div>
+      </div>
+      <!-- Navigation Tabs -->
+      <nav class="nav-tabs" aria-label="Primary Navigation">
+        <button class="nav-tab active" data-tab="stacks">1. Stacks Detail</button>
+        <button class="nav-tab" data-tab="counting">2. Counting Entry</button>
+        <button class="nav-tab" data-tab="report">3. Print / Export Report</button>
+        <button class="nav-tab" data-tab="admin" id="navTabAdmin" style="display:none;">4. Godowns &amp; Users</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: STACKS DETAIL (REGISTER)                           -->
+    <!-- ========================================================= -->
+    <section id="tab-stacks" class="tab-panel active">
+      <!-- Grand Total Summary Strip (ONLY Counted Bags, Book Bags, Variance) -->
+      <div class="kpi-grid">
+        <div class="kpi-card emerald">
+          <div class="kpi-label">Grand Total Counted Bags</div>
+          <div class="kpi-value tabular" id="kpiTotalBags">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Total Book Bags</div>
+          <div class="kpi-value tabular" id="kpiTotalBook">-</div>
+        </div>
+        <div class="kpi-card indigo">
+          <div class="kpi-label">Total Variance</div>
+          <div class="kpi-value tabular" id="kpiTotalVariance">-</div>
+        </div>
+      </div>
+
+      <!-- Commodity-Wise Summary -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Commodity-Wise Summary</h2>
+            <p class="card-subtitle">Grouped totals by commodity showing number of stacks and total counted bags.</p>
+          </div>
+        </div>
+        <div class="card-body" style="padding:0;">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Commodity</th>
+                  <th class="text-right">Stacks</th>
+                  <th class="text-right">Total Counted Bags</th>
+                </tr>
+              </thead>
+              <tbody id="commoditySummaryBody"></tbody>
+              <tfoot id="commoditySummaryFoot"></tfoot>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Stacks Register</h2>
+            <p class="card-subtitle">Manage stacks, compare counted bags against book bags, and jump directly to counting entry.</p>
+          </div>
+          <button class="btn btn-primary" onclick="openAddStackModal()">+ Add New Stack</button>
+        </div>
+        <div class="card-body">
+          <div class="toolbar">
+            <input
+              type="text"
+              id="stackSearch"
+              class="input search-input"
+              placeholder="Search by Stack No. or Commodity..."
+              oninput="renderStacksTable()"
+            />
+            <div class="btn-group">
+              <button class="btn btn-outline btn-sm" onclick="switchTab('counting')">Go to Counting Entry</button>
+              <button class="btn btn-navy btn-sm" onclick="switchTab('report')">View Report</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Stack No.</th>
+                  <th>Commodity</th>
+                  <th>Date of Storage</th>
+                  <th class="text-right">Book Bags</th>
+                  <th class="text-right">Counted Bags</th>
+                  <th class="text-right">Variance</th>
+                  <th class="text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="stacksTableBody"></tbody>
+              <tfoot id="stacksTableFoot"></tfoot>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: COUNTING ENTRY                                     -->
+    <!-- ========================================================= -->
+    <section id="tab-counting" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Stack-wise Counting Entry</h2>
+            <p class="card-subtitle">Enter Blocks, Stack Plan (e.g. 12+8), Height, and per-row Loose Bags. All changes auto-save.</p>
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="switchTab('stacks')">&larr; Back to Register</button>
+        </div>
+        <div class="card-body">
+          <div class="selector-bar">
+            <div class="selector-main">
+              <label class="form-label" for="stackSelector">Select Stack</label>
+              <select id="stackSelector" class="select input-lg" onchange="onSelectStack(this.value)"></select>
+            </div>
+            <div class="btn-group">
+              <button class="btn btn-outline" onclick="selectAdjacentStack(-1)">&larr; Prev Stack</button>
+              <button class="btn btn-outline" onclick="selectAdjacentStack(1)">Next Stack &rarr;</button>
+              <button class="btn btn-primary" onclick="openAddStackModal()">+ New Stack</button>
+            </div>
+          </div>
+
+          <div id="countingWorkspace"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: PRINT / EXPORT REPORT                              -->
+    <!-- ========================================================= -->
+    <section id="tab-report" class="tab-panel">
+      <div class="card no-print">
+        <div class="card-body">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
+            <div>
+              <h2 class="card-title">Consolidated Counting Report</h2>
+              <p class="card-subtitle">Print to A4 PDF, export to Excel (CSV), or backup/restore your data as JSON.</p>
+            </div>
+            <div class="btn-group">
+              <button class="btn btn-primary" onclick="window.print()">Print / Save as PDF</button>
+              <button class="btn btn-emerald" onclick="exportCSV()">Export CSV (Excel)</button>
+              <button class="btn btn-outline" id="btnBackupJson" onclick="backupJSON()">Backup JSON</button>
+              <button class="btn btn-outline" id="btnRestoreJson" onclick="triggerRestoreJSON()">Restore JSON</button>
+              <input type="file" id="jsonRestoreInput" accept=".json" style="display:none;" onchange="restoreJSON(event)" />
+              <button class="btn btn-danger-outline" id="btnResetDemo" onclick="confirmResetDemo()">Reset Demo Data</button>
+            </div>
+          </div>
+
+          <div class="report-controls">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <label for="reportStackFilter" style="font-weight:600; color:var(--slate-700);">Include Stacks:</label>
+              <select id="reportStackFilter" class="select" style="width:auto; min-width:200px; padding:6px 10px; font-size:13px;" onchange="renderReportPage()"></select>
+            </div>
+            <label class="checkbox-label">
+              <input type="checkbox" id="chkIncludeSummary" checked onchange="renderReportPage()" />
+              Include Summary Register Table
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="chkIncludeDetails" checked onchange="renderReportPage()" />
+              Include Detailed Stack-wise Counting Breakdown
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div id="reportSheet" class="report-sheet"></div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 4: GODOWNS & USERS (ADMIN ONLY)                       -->
+    <!-- ========================================================= -->
+    <section id="tab-admin" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Manage Godowns</h2>
+            <p class="card-subtitle">Create, edit, or remove godowns. Each godown has isolated stack records.</p>
+          </div>
+          <button class="btn btn-primary" onclick="openGodownModal()">+ Add Godown</button>
+        </div>
+        <div class="card-body" style="padding:0;">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Godown Name</th>
+                  <th>Location / Capacity</th>
+                  <th class="text-right">Stacks</th>
+                  <th class="text-right">Total Counted Bags</th>
+                  <th class="text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="adminGodownsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Manage Supervisor User IDs</h2>
+            <p class="card-subtitle">Pre-register Supervisor emails and assign each to a godown. When they register or sign in with that exact email, they only see their assigned godown.</p>
+          </div>
+          <button class="btn btn-primary" onclick="openUserModal()">+ Assign Supervisor</button>
+        </div>
+        <div class="card-body" style="padding:0;">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Display Name</th>
+                  <th>Email / User ID</th>
+                  <th>Role</th>
+                  <th>Assigned Godown</th>
+                  <th class="text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="adminUsersBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ADD / EDIT GODOWN MODAL -->
+  <div id="godownModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="godownModalTitle">Add Godown</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeGodownModal()" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div>
+          <label class="form-label" for="modalGodownName">Godown Name *</label>
+          <input type="text" id="modalGodownName" class="input" placeholder="e.g. Godown No. 3" />
+        </div>
+        <div>
+          <label class="form-label" for="modalGodownLocation">Location / Capacity (Optional)</label>
+          <input type="text" id="modalGodownLocation" class="input" placeholder="e.g. Block B - 5,000 MT" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeGodownModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveGodownModal()">Save Godown</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD / EDIT SUPERVISOR MODAL -->
+  <div id="userModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="userModalTitle">Assign Supervisor</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeUserModal()" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div>
+          <label class="form-label" for="modalUserName">Full Name *</label>
+          <input type="text" id="modalUserName" class="input" placeholder="e.g. Amit Verma" />
+        </div>
+        <div>
+          <label class="form-label" for="modalUserEmail">Email / User ID *</label>
+          <input type="email" id="modalUserEmail" class="input" placeholder="e.g. amit@godown.com" />
+        </div>
+        <div>
+          <label class="form-label" for="modalUserRole">Role</label>
+          <select id="modalUserRole" class="select" onchange="toggleModalGodownSelect()">
+            <option value="supervisor">Supervisor</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+        <div id="modalUserGodownWrap">
+          <label class="form-label" for="modalUserGodown">Assigned Godown *</label>
+          <select id="modalUserGodown" class="select"></select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeUserModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveUserModal()">Save Assignment</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD / EDIT STACK MODAL -->
+  <div id="stackModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="stackModalTitle">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="stackModalTitle">Add New Stack</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeStackModal()" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div>
+          <label class="form-label" for="modalStackNo">Stack Number *</label>
+          <input type="text" id="modalStackNo" class="input" placeholder="e.g. S-04" />
+        </div>
+        <div>
+          <label class="form-label" for="modalCommodity">Commodity *</label>
+          <input type="text" id="modalCommodity" class="input" placeholder="e.g. RRC 2026-27" />
+        </div>
+        <div>
+          <label class="form-label" for="modalStorageDate">Date of Storage</label>
+          <input type="date" id="modalStorageDate" class="input" />
+        </div>
+        <div>
+          <label class="form-label" for="modalBookBags">Book Bags (Optional)</label>
+          <input type="number" id="modalBookBags" class="input tabular" min="0" step="1" placeholder="e.g. 3480" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeStackModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveStackModal()">Save Stack</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONFIRM MODAL -->
+  <div id="confirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="confirmTitle">Confirm Action</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeConfirmModal()" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmMessage" style="font-size:14px; color:var(--slate-700);"></p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeConfirmModal()">Cancel</button>
+        <button id="confirmOkBtn" class="btn btn-danger">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      sendPasswordResetEmail,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      setDoc,
+      deleteDoc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const PERMANENT_ADMIN_EMAIL = 'vipininfci@gmail.com';
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'countingsheet-901a9';
+    const firebaseConfig = {
+      apiKey: "AIzaSyD3Jwjjj8XknUwKQA8OhtnYIl4NKhFMbBo",
+      authDomain: "countingsheet-901a9.firebaseapp.com",
+      projectId: "countingsheet-901a9",
+      storageBucket: "countingsheet-901a9.firebasestorage.app",
+      messagingSenderId: "37618901784",
+      appId: "1:37618901784:web:a96cc41d7157e66675f46d"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // Firestore collection path helpers (Rule 1 compliant)
+    const colGodowns = () => collection(db, 'artifacts', appId, 'public', 'data', 'godowns');
+    const colStacks = () => collection(db, 'artifacts', appId, 'public', 'data', 'stacks');
+    const colUsers = () => collection(db, 'artifacts', appId, 'public', 'data', 'users');
+
+    let currentUser = null;
+    let currentProfile = null;
+    let activeGodownFilter = 'ALL'; // For Admin; Supervisors are locked to assignedGodownId
+    let godownsList = [];
+    let allStacksList = [];
+    let usersList = [];
+    let unsubGodowns = null;
+    let unsubStacks = null;
+    let unsubUsers = null;
+    let authMode = 'login';
+    let editingGodownId = null;
+    let editingUserId = null;
+
+    function showAuthError(msg) {
+      const el = document.getElementById('authError');
+      el.textContent = msg;
+      el.style.display = 'block';
+    }
+
+    window.switchAuthMode = function (mode) {
+      authMode = mode;
+      document.getElementById('authTabLogin').classList.toggle('active', mode === 'login');
+      document.getElementById('authTabSignup').classList.toggle('active', mode === 'signup');
+      document.getElementById('authNameWrap').style.display = mode === 'signup' ? 'block' : 'none';
+      document.getElementById('forgotPasswordWrap').style.display = mode === 'login' ? 'block' : 'none';
+      document.getElementById('authSubmitBtn').textContent = mode === 'login' ? 'Sign In' : 'Create Account';
+      document.getElementById('authError').style.display = 'none';
+    };
+
+    window.handleForgotPassword = async function () {
+      const email = document.getElementById('authEmail').value.trim().toLowerCase();
+      if (!email) {
+        showAuthError('Please enter your Email address first, then click Forgot Password.');
+        return;
+      }
+      try {
+        await sendPasswordResetEmail(auth, email);
+        document.getElementById('authError').style.display = 'none';
+        showToast(`Password reset email sent to ${email}.`);
+      } catch (err) {
+        let msg = err.message || 'Could not send reset email.';
+        if (err.code === 'auth/user-not-found') msg = 'No account found with this email address.';
+        if (err.code === 'auth/invalid-email') msg = 'Please enter a valid email address.';
+        showAuthError(msg);
+      }
+    };
+
+    window.handleAuthSubmit = async function () {
+      const email = document.getElementById('authEmail').value.trim().toLowerCase();
+      const password = document.getElementById('authPassword').value;
+      const displayName = document.getElementById('authName').value.trim();
+
+      if (!email || !password) {
+        showAuthError('Please enter both Email and Password.');
+        return;
+      }
+
+      try {
+        document.getElementById('authError').style.display = 'none';
+        if (authMode === 'signup') {
+          const cred = await createUserWithEmailAndPassword(auth, email, password);
+          const user = cred.user;
+          const isPermAdmin = email === PERMANENT_ADMIN_EMAIL;
+          const existing = usersList.find(u => (u.email || '').toLowerCase() === email);
+          const profile = existing
+            ? {
+                ...existing,
+                id: user.uid,
+                uid: user.uid,
+                email,
+                displayName: displayName || existing.displayName || email.split('@')[0],
+                role: isPermAdmin ? 'admin' : existing.role,
+                assignedGodownId: isPermAdmin ? null : (existing.assignedGodownId || null)
+              }
+            : {
+                id: user.uid,
+                uid: user.uid,
+                email,
+                displayName: displayName || email.split('@')[0],
+                role: isPermAdmin ? 'admin' : 'supervisor',
+                assignedGodownId: isPermAdmin ? null : (godownsList[0]?.id || null)
+              };
+          await setDoc(doc(colUsers(), user.uid), profile);
+          if (existing && existing.id && existing.id !== user.uid) {
+            await deleteDoc(doc(colUsers(), existing.id));
+          }
+        } else {
+          await signInWithEmailAndPassword(auth, email, password);
+        }
+      } catch (err) {
+        let msg = err.message || 'Authentication failed.';
+        if (err.code === 'auth/operation-not-allowed') {
+          msg = 'Email/Password sign-in is not enabled in Firebase Console (Authentication → Sign-in method).';
+        } else if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password' || err.code === 'auth/user-not-found') {
+          msg = 'Invalid Email or Password. If you are a new user, click the Register tab.';
+        } else if (err.code === 'auth/email-already-in-use') {
+          msg = 'This email is already registered. Please sign in instead.';
+        } else if (err.code === 'auth/weak-password') {
+          msg = 'Password should be at least 6 characters.';
+        }
+        showAuthError(msg);
+      }
+    };
+
+    window.handleLogout = async function () {
+      if (unsubGodowns) { unsubGodowns(); unsubGodowns = null; }
+      if (unsubStacks) { unsubStacks(); unsubStacks = null; }
+      if (unsubUsers) { unsubUsers(); unsubUsers = null; }
+      await signOut(auth);
+      currentUser = null;
+      currentProfile = null;
+      document.getElementById('authScreen').classList.remove('hidden');
+    };
+
+    function applyRoleUI() {
+      const isAdmin = currentProfile && currentProfile.role === 'admin';
+      const pill = document.getElementById('headerUserPill');
+      const roleLabel = isAdmin ? 'Admin' : 'Supervisor';
+      pill.textContent = `${currentProfile?.displayName || currentUser?.email} (${roleLabel})`;
+
+      document.getElementById('navTabAdmin').style.display = isAdmin ? 'inline-block' : 'none';
+      document.getElementById('adminGodownSwitcher').style.display = isAdmin ? 'inline-block' : 'none';
+      document.getElementById('btnBackupJson').style.display = isAdmin ? 'inline-flex' : 'none';
+      document.getElementById('btnRestoreJson').style.display = isAdmin ? 'inline-flex' : 'none';
+      document.getElementById('btnResetDemo').style.display = isAdmin ? 'inline-flex' : 'none';
+
+      if (!isAdmin && currentProfile?.assignedGodownId) {
+        activeGodownFilter = currentProfile.assignedGodownId;
+        const g = godownsList.find(x => x.id === activeGodownFilter);
+        document.getElementById('metaGodown').value = g ? g.name : '';
+        document.getElementById('metaGodown').disabled = true;
+      } else {
+        document.getElementById('metaGodown').disabled = false;
+      }
+      populateAdminGodownSwitcher();
+      syncScopedStacks();
+    }
+
+    function populateAdminGodownSwitcher() {
+      const sel = document.getElementById('adminGodownSwitcher');
+      if (!sel) return;
+      sel.innerHTML = `<option value="ALL">All Godowns</option>` +
+        godownsList.map(g => `<option value="${g.id}">${esc(g.name)}</option>`).join('');
+      sel.value = activeGodownFilter;
+    }
+
+    window.onAdminSwitchGodown = function (val) {
+      activeGodownFilter = val;
+      syncScopedStacks();
+    };
+
+    function syncScopedStacks() {
+      if (currentProfile?.role === 'supervisor') {
+        state.stacks = allStacksList.filter(s => s.godownId === currentProfile.assignedGodownId);
+      } else if (activeGodownFilter && activeGodownFilter !== 'ALL') {
+        state.stacks = allStacksList.filter(s => s.godownId === activeGodownFilter);
+      } else {
+        state.stacks = [...allStacksList];
+      }
+      ensureSelectedStack();
+      renderStacksTable();
+      renderCountingPage();
+      populateReportStackFilter();
+      renderReportPage();
+      renderAdminTables();
+    }
+
+    async function seedDefaultDemoIfNeeded() {
+      const defaultGodowns = [
+        { id: 'gd_1', name: 'Godown No. 1', location: 'Unit A - 5,000 MT' },
+        { id: 'gd_2', name: 'Godown No. 2', location: 'Unit B - 3,500 MT' }
+      ];
+      const defaultStacks = [
+        {
+          id: 'stk_1', godownId: 'gd_1', stackNo: 'S-01', commodity: 'RRC 2026-27',
+          dateOfStorage: '2026-11-10', bookBags: 3480,
+          rows: [
+            { id: 'r_1', blocks: 6, stackPlan: '12+8', height: 25, looseBags: 0 },
+            { id: 'r_2', blocks: 1, stackPlan: '12+8', height: 24, looseBags: 0 }
+          ]
+        },
+        {
+          id: 'stk_2', godownId: 'gd_1', stackNo: 'S-02', commodity: 'RRC 2026-27',
+          dateOfStorage: '2026-11-12', bookBags: 3480,
+          rows: [
+            { id: 'r_3', blocks: 6, stackPlan: '12+8', height: 25, looseBags: 0 },
+            { id: 'r_4', blocks: 1, stackPlan: '12+8', height: 24, looseBags: 0 }
+          ]
+        },
+        {
+          id: 'stk_3', godownId: 'gd_2', stackNo: 'S-03', commodity: 'Wheat RMS 2026-27',
+          dateOfStorage: '2026-05-04', bookBags: 2900,
+          rows: [
+            { id: 'r_5', blocks: 5, stackPlan: '12+8', height: 24, looseBags: 0 },
+            { id: 'r_6', blocks: 1, stackPlan: '12+8', height: 25, looseBags: 5 }
+          ]
+        }
+      ];
+
+      if (!currentUser) return;
+      for (const g of defaultGodowns) {
+        await setDoc(doc(colGodowns(), g.id), g);
+      }
+      for (const s of defaultStacks) {
+        await setDoc(doc(colStacks(), s.id), s);
+      }
+    }
+
+    function startFirestoreListeners() {
+      if (!currentUser) return;
+
+      unsubUsers = onSnapshot(colUsers(), async (snap) => {
+        usersList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        const emailLower = (currentUser.email || '').toLowerCase();
+        const isPermAdmin = emailLower === PERMANENT_ADMIN_EMAIL;
+        const myDoc = usersList.find(u => u.id === currentUser.uid) ||
+                      usersList.find(u => (u.email || '').toLowerCase() === emailLower);
+
+        if (isPermAdmin) {
+          currentProfile = {
+            id: currentUser.uid,
+            uid: currentUser.uid,
+            email: emailLower,
+            displayName: myDoc?.displayName || 'Admin',
+            role: 'admin',
+            assignedGodownId: null
+          };
+          if (!myDoc || myDoc.role !== 'admin' || myDoc.id !== currentUser.uid) {
+            await setDoc(doc(colUsers(), currentUser.uid), currentProfile);
+          }
+        } else if (myDoc) {
+          currentProfile = myDoc;
+        } else {
+          currentProfile = {
+            id: currentUser.uid,
+            uid: currentUser.uid,
+            email: emailLower,
+            displayName: emailLower.split('@')[0] || 'Supervisor',
+            role: 'supervisor',
+            assignedGodownId: godownsList[0]?.id || null
+          };
+        }
+        applyRoleUI();
+      }, (err) => console.error('Users listener error:', err));
+
+      unsubGodowns = onSnapshot(colGodowns(), (snap) => {
+        godownsList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        if (godownsList.length === 0 && currentProfile?.role === 'admin') {
+          seedDefaultDemoIfNeeded();
+        }
+        populateAdminGodownSwitcher();
+        renderAdminTables();
+      }, (err) => console.error('Godowns listener error:', err));
+
+      unsubStacks = onSnapshot(colStacks(), (snap) => {
+        allStacksList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        syncScopedStacks();
+      }, (err) => console.error('Stacks listener error:', err));
+    }
+
+    // Admin Tab: Godowns & Users CRUD
+    function renderAdminTables() {
+      const gBody = document.getElementById('adminGodownsBody');
+      if (gBody) {
+        gBody.innerHTML = godownsList.map(g => {
+          const gStacks = allStacksList.filter(s => s.godownId === g.id);
+          const totalBags = gStacks.reduce((sum, s) => sum + calcStackTotals(s).totalBags, 0);
+          return `
+            <tr>
+              <td><strong>${esc(g.name)}</strong></td>
+              <td>${esc(g.location || '-')}</td>
+              <td class="text-right tabular">${fmtIN(gStacks.length)}</td>
+              <td class="text-right tabular"><strong style="color:var(--emerald-dark);">${fmtIN(totalBags)} Bags</strong></td>
+              <td class="text-right" style="white-space:nowrap;">
+                <button class="btn btn-outline btn-sm" onclick="openGodownModal('${g.id}')">Edit</button>
+                <button class="btn btn-danger-outline btn-sm" onclick="deleteGodown('${g.id}')">Delete</button>
+              </td>
+            </tr>
+          `;
+        }).join('') || `<tr><td colspan="5" class="text-center" style="padding:18px;">No godowns yet.</td></tr>`;
+      }
+
+      const uBody = document.getElementById('adminUsersBody');
+      if (uBody) {
+        uBody.innerHTML = usersList.map(u => {
+          const gd = godownsList.find(g => g.id === u.assignedGodownId);
+          const isProtected = (u.email || '').toLowerCase() === PERMANENT_ADMIN_EMAIL;
+          return `
+            <tr>
+              <td><strong>${esc(u.displayName || '-')}</strong></td>
+              <td>${esc(u.email || '-')}</td>
+              <td><span class="badge ${u.role === 'admin' ? 'badge-indigo' : 'badge-emerald'}">${esc((u.role || 'supervisor').toUpperCase())}</span></td>
+              <td>${u.role === 'admin' ? 'All Godowns' : esc(gd ? gd.name : 'Unassigned')}</td>
+              <td class="text-right" style="white-space:nowrap;">
+                ${isProtected
+                  ? `<span class="badge badge-slate">Primary Admin</span>`
+                  : `<button class="btn btn-outline btn-sm" onclick="openUserModal('${u.id}')">Edit</button>
+                     <button class="btn btn-danger-outline btn-sm" onclick="deleteUserAssignment('${u.id}')">Remove</button>`}
+              </td>
+            </tr>
+          `;
+        }).join('') || `<tr><td colspan="5" class="text-center" style="padding:18px;">No users assigned yet.</td></tr>`;
+      }
+    }
+
+    window.openGodownModal = function (id) {
+      editingGodownId = id || null;
+      const g = godownsList.find(x => x.id === id);
+      document.getElementById('godownModalTitle').textContent = g ? 'Edit Godown' : 'Add Godown';
+      document.getElementById('modalGodownName').value = g ? g.name : '';
+      document.getElementById('modalGodownLocation').value = g ? (g.location || '') : '';
+      document.getElementById('godownModal').classList.add('open');
+    };
+    window.closeGodownModal = () => document.getElementById('godownModal').classList.remove('open');
+    window.saveGodownModal = async function () {
+      if (!currentUser) return;
+      const name = document.getElementById('modalGodownName').value.trim();
+      const location = document.getElementById('modalGodownLocation').value.trim();
+      if (!name) { showToast('Please enter a Godown Name.'); return; }
+      const id = editingGodownId || ('gd_' + Date.now().toString(36));
+      await setDoc(doc(colGodowns(), id), { id, name, location });
+      closeGodownModal();
+      showToast(`Saved godown: ${name}`);
+    };
+    window.deleteGodown = function (id) {
+      if (!currentUser) return;
+      openConfirm('Delete Godown', 'Remove this godown from the list?', async () => {
+        await deleteDoc(doc(colGodowns(), id));
+        showToast('Godown removed.');
+      });
+    };
+
+    window.toggleModalGodownSelect = function () {
+      const role = document.getElementById('modalUserRole').value;
+      document.getElementById('modalUserGodownWrap').style.display = role === 'admin' ? 'none' : 'block';
+    };
+    window.openUserModal = function (id) {
+      editingUserId = id || null;
+      const u = usersList.find(x => x.id === id);
+      document.getElementById('userModalTitle').textContent = u ? 'Edit User Assignment' : 'Assign Supervisor';
+      document.getElementById('modalUserName').value = u ? (u.displayName || '') : '';
+      document.getElementById('modalUserEmail').value = u ? (u.email || '') : '';
+      document.getElementById('modalUserRole').value = u ? (u.role || 'supervisor') : 'supervisor';
+      const sel = document.getElementById('modalUserGodown');
+      sel.innerHTML = godownsList.map(g => `<option value="${g.id}">${esc(g.name)}</option>`).join('');
+      if (u && u.assignedGodownId) sel.value = u.assignedGodownId;
+      toggleModalGodownSelect();
+      document.getElementById('userModal').classList.add('open');
+    };
+    window.closeUserModal = () => document.getElementById('userModal').classList.remove('open');
+    window.saveUserModal = async function () {
+      if (!currentUser) return;
+      const displayName = document.getElementById('modalUserName').value.trim();
+      const email = document.getElementById('modalUserEmail').value.trim().toLowerCase();
+      const role = email === PERMANENT_ADMIN_EMAIL ? 'admin' : document.getElementById('modalUserRole').value;
+      const assignedGodownId = role === 'admin' ? null : document.getElementById('modalUserGodown').value;
+      if (!displayName || !email) { showToast('Please enter Name and Email.'); return; }
+      const id = editingUserId || ('usr_' + Date.now().toString(36));
+      await setDoc(doc(colUsers(), id), { id, uid: id, displayName, email, role, assignedGodownId });
+      closeUserModal();
+      showToast(`Assigned ${displayName}.`);
+    };
+    window.deleteUserAssignment = function (id) {
+      const target = usersList.find(x => x.id === id);
+      if (target && (target.email || '').toLowerCase() === PERMANENT_ADMIN_EMAIL) {
+        showToast('Primary Admin account cannot be removed.');
+        return;
+      }
+      if (!currentUser) return;
+      openConfirm('Remove User', 'Remove this user assignment?', async () => {
+        await deleteDoc(doc(colUsers(), id));
+        showToast('User removed.');
+      });
+    };
+
+    // Auth state listener (Firebase only)
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        currentUser = user;
+        document.getElementById('authScreen').classList.add('hidden');
+        startFirestoreListeners();
+      } else {
+        currentUser = null;
+        document.getElementById('authScreen').classList.remove('hidden');
+      }
+    });
+  </script>
+
+  <script>
+    const STORAGE_KEY = 'godown_stack_counting_sheet_en_v2';
+
+    function uid() {
+      return 'id_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36);
+    }
+
+    function getDefaultState() {
+      return {
+        meta: {
+          godownName: 'Central Godown - Unit 1',
+          countingDate: '2026-12-24',
+          officerName: '',
+          checkedBy: ''
+        },
+        selectedStackId: 'stk_1',
+        stacks: [
+          {
+            id: 'stk_1',
+            stackNo: 'S-01',
+            commodity: 'RRC 2026-27',
+            dateOfStorage: '2026-11-10',
+            bookBags: 3480,
+            rows: [
+              { id: 'r_1', blocks: 6, stackPlan: '12+8', height: 25, looseBags: 0 },
+              { id: 'r_2', blocks: 1, stackPlan: '12+8', height: 24, looseBags: 0 }
+            ]
+          },
+          {
+            id: 'stk_2',
+            stackNo: 'S-02',
+            commodity: 'RRC 2026-27',
+            dateOfStorage: '2026-11-12',
+            bookBags: 3480,
+            rows: [
+              { id: 'r_3', blocks: 6, stackPlan: '12+8', height: 25, looseBags: 0 },
+              { id: 'r_4', blocks: 1, stackPlan: '12+8', height: 24, looseBags: 0 }
+            ]
+          },
+          {
+            id: 'stk_3',
+            stackNo: 'S-03',
+            commodity: 'Wheat RMS 2026-27',
+            dateOfStorage: '2026-05-04',
+            bookBags: 2900,
+            rows: [
+              { id: 'r_5', blocks: 5, stackPlan: '12+8', height: 24, looseBags: 0 },
+              { id: 'r_6', blocks: 1, stackPlan: '12+8', height: 25, looseBags: 5 }
+            ]
+          }
+        ]
+      };
+    }
+
+    let state = loadState();
+    let editingStackId = null;
+    let confirmCallback = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.stacks)) {
+            return parsed;
+          }
+        }
+      } catch (e) {
+        console.warn('Could not read from localStorage:', e);
+      }
+      return getDefaultState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('Could not save to localStorage:', e);
+      }
+    }
+
+    function ensureSelectedStack() {
+      if (state.stacks.length === 0) {
+        state.selectedStackId = null;
+        return;
+      }
+      if (!state.stacks.some(s => s.id === state.selectedStackId)) {
+        state.selectedStackId = state.stacks[0].id;
+      }
+    }
+
+    // Safe addition parser for Stack Plan (only digits, +, whitespace; NO eval())
+    function parseStackPlan(raw) {
+      if (raw === null || raw === undefined) return 0;
+      const sanitized = String(raw).replace(/[^0-9+\s]/g, '').trim();
+      if (!sanitized) return 0;
+      const parts = sanitized.split('+');
+      let sum = 0;
+      for (let i = 0; i < parts.length; i++) {
+        const token = parts[i].trim();
+        if (token !== '') {
+          const n = parseInt(token, 10);
+          if (!isNaN(n) && n >= 0) sum += n;
+        }
+      }
+      return sum;
+    }
+
+    function fmtIN(num) {
+      const n = Number(num) || 0;
+      return n.toLocaleString('en-IN');
+    }
+
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function csvEsc(val) {
+      const s = String(val ?? '');
+      if (s.includes(',') || s.includes('"') || s.includes('\n')) {
+        return '"' + s.replace(/"/g, '""') + '"';
+      }
+      return s;
+    }
+
+    function cleanPlanDisplay(raw) {
+      const s = String(raw ?? '').replace(/[^0-9+\s]/g, '').replace(/\s+/g, '');
+      return s || '0';
+    }
+
+    function calcRow(row) {
+      const blocks = parseInt(row.blocks, 10) || 0;
+      const planSum = parseStackPlan(row.stackPlan);
+      const height = parseInt(row.height, 10) || 0;
+      const loose = parseInt(row.looseBags, 10) || 0;
+      const total = (blocks * planSum * height) + loose;
+      const planExpr = cleanPlanDisplay(row.stackPlan);
+      const formulaShort = `${blocks}*(${planExpr})*${height} + ${loose} = ${fmtIN(total)}`;
+      const formulaReport = `${blocks}*(${planExpr})*${height} + ${loose} (Loose) = ${fmtIN(total)}`;
+      return { blocks, planSum, height, loose, total, planExpr, formulaShort, formulaReport };
+    }
+
+    function calcStackTotals(stack) {
+      let totalBlocks = 0;
+      let totalLoose = 0;
+      let totalBags = 0;
+      (stack.rows || []).forEach(r => {
+        const c = calcRow(r);
+        totalBlocks += c.blocks;
+        totalLoose += c.loose;
+        totalBags += c.total;
+      });
+      const hasBook = stack.bookBags !== '' && stack.bookBags !== null && stack.bookBags !== undefined && !isNaN(Number(stack.bookBags));
+      const bookBags = hasBook ? parseInt(stack.bookBags, 10) : null;
+      const variance = hasBook ? (totalBags - bookBags) : null;
+      return { totalBlocks, totalLoose, totalBags, bookBags, variance };
+    }
+
+    function formatVarianceBadge(variance) {
+      if (variance === null || variance === undefined) {
+        return `<span class="badge badge-slate">-</span>`;
+      }
+      if (variance === 0) {
+        return `<span class="badge badge-emerald tabular">0 (Balanced)</span>`;
+      }
+      if (variance > 0) {
+        return `<span class="badge badge-emerald tabular">+${fmtIN(variance)}</span>`;
+      }
+      return `<span class="badge badge-rose tabular">${fmtIN(variance)}</span>`;
+    }
+
+    function formatVarianceText(variance) {
+      if (variance === null || variance === undefined) return '-';
+      if (variance === 0) return '0';
+      return (variance > 0 ? '+' : '') + fmtIN(variance);
+    }
+
+    // Bind Header Metadata
+    function bindMetaInputs() {
+      const m = state.meta || {};
+      document.getElementById('metaGodown').value = m.godownName || '';
+      document.getElementById('metaDate').value = m.countingDate || '';
+      document.getElementById('metaOfficer').value = m.officerName || '';
+      document.getElementById('metaCheckedBy').value = m.checkedBy || '';
+
+      const mappings = [
+        ['metaGodown', 'godownName'],
+        ['metaDate', 'countingDate'],
+        ['metaOfficer', 'officerName'],
+        ['metaCheckedBy', 'checkedBy']
+      ];
+      mappings.forEach(([id, key]) => {
+        document.getElementById(id).oninput = (e) => {
+          state.meta[key] = e.target.value;
+          saveState();
+          if (document.getElementById('tab-report').classList.contains('active')) {
+            renderReportPage();
+          }
+        };
+      });
+    }
+    function getCommoditySummary(stacksList) {
+      const map = new Map();
+      (stacksList || []).forEach(s => {
+        const key = (s.commodity || 'Unspecified').trim();
+        const t = calcStackTotals(s);
+        if (!map.has(key)) {
+          map.set(key, { commodity: key, stacks: 0, totalBags: 0 });
+        }
+        const entry = map.get(key);
+        entry.stacks += 1;
+        entry.totalBags += t.totalBags;
+      });
+      return Array.from(map.values());
+    }
+
+    // Update KPI Cards & Commodity Summary
+    function updateKPIs() {
+      let totalBags = 0;
+      let totalBook = 0;
+      let anyBook = false;
+      state.stacks.forEach(s => {
+        const t = calcStackTotals(s);
+        totalBags += t.totalBags;
+        if (t.bookBags !== null) {
+          totalBook += t.bookBags;
+          anyBook = true;
+        }
+      });
+      const totalVar = anyBook ? (totalBags - totalBook) : null;
+      document.getElementById('kpiTotalBags').textContent = fmtIN(totalBags);
+      document.getElementById('kpiTotalBook').textContent = anyBook ? fmtIN(totalBook) : '-';
+      document.getElementById('kpiTotalVariance').textContent = formatVarianceText(totalVar);
+    }
+
+    function renderCommoditySummary() {
+      const tbody = document.getElementById('commoditySummaryBody');
+      const tfoot = document.getElementById('commoditySummaryFoot');
+      const summary = getCommoditySummary(state.stacks);
+
+      if (summary.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="3" class="text-center" style="padding:18px; color:var(--slate-500);">No commodities yet.</td></tr>`;
+        tfoot.innerHTML = '';
+        return;
+      }
+
+      let grandBags = 0;
+      tbody.innerHTML = summary.map(item => {
+        grandBags += item.totalBags;
+        const stackLabel = item.stacks === 1 ? '1 Stack' : `${fmtIN(item.stacks)} Stacks`;
+        return `
+          <tr>
+            <td><strong>${esc(item.commodity)}</strong></td>
+            <td class="text-right tabular">${stackLabel}</td>
+            <td class="text-right tabular"><strong style="color:var(--emerald-dark);">${fmtIN(item.totalBags)} Bags</strong></td>
+          </tr>
+        `;
+      }).join('');
+
+      tfoot.innerHTML = `
+        <tr>
+          <td colspan="2">Grand Total Counted Bags</td>
+          <td class="text-right tabular">${fmtIN(grandBags)} Bags</td>
+        </tr>
+      `;
+    }
+
+    // =========================================================
+    // TAB 1: STACKS DETAIL
+    // =========================================================
+    function renderStacksTable() {
+      const q = (document.getElementById('stackSearch').value || '').trim().toLowerCase();
+      const tbody = document.getElementById('stacksTableBody');
+      const tfoot = document.getElementById('stacksTableFoot');
+
+      const filtered = state.stacks.filter(s => {
+        if (!q) return true;
+        return (s.stackNo || '').toLowerCase().includes(q) ||
+               (s.commodity || '').toLowerCase().includes(q);
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" class="text-center" style="padding:28px; color:var(--slate-500);">
+              No stacks found. Click <strong>"+ Add New Stack"</strong> to create one.
+            </td>
+          </tr>
+        `;
+      } else {
+        tbody.innerHTML = filtered.map(s => {
+          const t = calcStackTotals(s);
+          const bookText = t.bookBags !== null ? fmtIN(t.bookBags) : '-';
+          return `
+            <tr>
+              <td><strong>${esc(s.stackNo)}</strong></td>
+              <td>${esc(s.commodity || '-')}</td>
+              <td class="tabular">${esc(s.dateOfStorage || '-')}</td>
+              <td class="text-right tabular">${bookText}</td>
+              <td class="text-right tabular"><strong style="color:var(--emerald-dark); font-size:14px;">${fmtIN(t.totalBags)}</strong></td>
+              <td class="text-right">${formatVarianceBadge(t.variance)}</td>
+              <td class="text-right" style="white-space:nowrap;">
+                <button class="btn btn-primary btn-sm" onclick="enterCounting('${s.id}')">Count</button>
+                <button class="btn btn-outline btn-sm" onclick="openEditStackModal('${s.id}')">Edit</button>
+                <button class="btn btn-danger-outline btn-sm" onclick="confirmDeleteStack('${s.id}')">Delete</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      let sumBook = 0;
+      let anyBook = false;
+      let sumCounted = 0;
+      state.stacks.forEach(s => {
+        const t = calcStackTotals(s);
+        if (t.bookBags !== null) {
+          sumBook += t.bookBags;
+          anyBook = true;
+        }
+        sumCounted += t.totalBags;
+      });
+      const totalVar = anyBook ? (sumCounted - sumBook) : null;
+
+      tfoot.innerHTML = `
+        <tr>
+          <td colspan="3">Grand Total</td>
+          <td class="text-right tabular">${anyBook ? fmtIN(sumBook) : '-'}</td>
+          <td class="text-right tabular">${fmtIN(sumCounted)}</td>
+          <td class="text-right">${formatVarianceBadge(totalVar)}</td>
+          <td></td>
+        </tr>
+      `;
+      updateKPIs();
+      renderCommoditySummary();
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabId);
+      });
+      document.querySelectorAll('.tab-panel').forEach(panel => {
+        panel.classList.toggle('active', panel.id === 'tab-' + tabId);
+      });
+      if (tabId === 'stacks') renderStacksTable();
+      if (tabId === 'counting') renderCountingPage();
+      if (tabId === 'report') {
+        populateReportStackFilter();
+        renderReportPage();
+      }
+      if (tabId === 'admin' && typeof window.renderAdminTables === 'function') {
+        window.renderAdminTables();
+      }
+    }
+
+    document.querySelectorAll('.nav-tab').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    function enterCounting(stackId) {
+      state.selectedStackId = stackId;
+      saveState();
+      switchTab('counting');
+    }
+
+    // Add / Edit Stack Modal
+    function openAddStackModal() {
+      editingStackId = null;
+      document.getElementById('stackModalTitle').textContent = 'Add New Stack';
+      const nextNum = String(state.stacks.length + 1).padStart(2, '0');
+      document.getElementById('modalStackNo').value = `S-${nextNum}`;
+      document.getElementById('modalCommodity').value = '';
+      document.getElementById('modalStorageDate').value = state.meta.countingDate || new Date().toISOString().slice(0, 10);
+      document.getElementById('modalBookBags').value = '';
+      document.getElementById('stackModal').classList.add('open');
+      setTimeout(() => document.getElementById('modalCommodity').focus(), 50);
+    }
+
+    function openEditStackModal(stackId) {
+      const s = state.stacks.find(x => x.id === stackId);
+      if (!s) return;
+      editingStackId = stackId;
+      document.getElementById('stackModalTitle').textContent = 'Edit Stack Details';
+      document.getElementById('modalStackNo').value = s.stackNo || '';
+      document.getElementById('modalCommodity').value = s.commodity || '';
+      document.getElementById('modalStorageDate').value = s.dateOfStorage || '';
+      document.getElementById('modalBookBags').value = (s.bookBags !== null && s.bookBags !== undefined && s.bookBags !== '') ? s.bookBags : '';
+      document.getElementById('stackModal').classList.add('open');
+    }
+
+    function closeStackModal() {
+      document.getElementById('stackModal').classList.remove('open');
+    }
+
+    function saveStackModal() {
+      const stackNo = document.getElementById('modalStackNo').value.trim();
+      const commodity = document.getElementById('modalCommodity').value.trim();
+      const dateOfStorage = document.getElementById('modalStorageDate').value;
+      const bookRaw = document.getElementById('modalBookBags').value.trim();
+      const bookBags = bookRaw === '' ? null : parseInt(bookRaw, 10);
+
+      if (!stackNo) {
+        showToast('Please enter a Stack Number.');
+        return;
+      }
+      if (!commodity) {
+        showToast('Please enter a Commodity name.');
+        return;
+      }
+
+      if (editingStackId) {
+        const s = state.stacks.find(x => x.id === editingStackId);
+        if (s) {
+          s.stackNo = stackNo;
+          s.commodity = commodity;
+          s.dateOfStorage = dateOfStorage;
+          s.bookBags = isNaN(bookBags) ? null : bookBags;
+          showToast(`Updated stack ${stackNo}.`);
+        }
+      } else {
+        const newStack = {
+          id: uid(),
+          stackNo,
+          commodity,
+          dateOfStorage,
+          bookBags: isNaN(bookBags) ? null : bookBags,
+          rows: [
+            { id: uid(), blocks: '', stackPlan: '12+8', height: '', looseBags: 0 }
+          ]
+        };
+        state.stacks.push(newStack);
+        state.selectedStackId = newStack.id;
+        showToast(`Added stack ${stackNo}.`);
+      }
+
+      saveState();
+      closeStackModal();
+      updateKPIs();
+      if (document.getElementById('tab-stacks').classList.contains('active')) renderStacksTable();
+      if (document.getElementById('tab-counting').classList.contains('active')) renderCountingPage();
+      if (document.getElementById('tab-report').classList.contains('active')) {
+        populateReportStackFilter();
+        renderReportPage();
+      }
+    }
+
+    function confirmDeleteStack(stackId) {
+      const s = state.stacks.find(x => x.id === stackId);
+      if (!s) return;
+      openConfirm(
+        'Delete Stack',
+        `Are you sure you want to delete stack "${s.stackNo} (${s.commodity})" and all of its counting rows?`,
+        () => {
+          state.stacks = state.stacks.filter(x => x.id !== stackId);
+          ensureSelectedStack();
+          saveState();
+          renderStacksTable();
+          updateKPIs();
+          showToast(`Deleted stack ${s.stackNo}.`);
+        }
+      );
+    }
+
+    // =========================================================
+    // TAB 2: COUNTING ENTRY
+    // =========================================================
+    function renderCountingPage() {
+      ensureSelectedStack();
+      const selector = document.getElementById('stackSelector');
+      const workspace = document.getElementById('countingWorkspace');
+
+      if (state.stacks.length === 0) {
+        selector.innerHTML = `<option value="">No stacks available</option>`;
+        workspace.innerHTML = `
+          <div style="text-align:center; padding:32px; border:1px dashed var(--slate-300); border-radius:var(--radius-sm); margin-top:14px;">
+            <p style="color:var(--slate-500); margin-bottom:10px;">No stacks have been added yet.</p>
+            <button class="btn btn-primary" onclick="openAddStackModal()">+ Add First Stack</button>
+          </div>
+        `;
+        return;
+      }
+
+      selector.innerHTML = state.stacks.map(s => {
+        const t = calcStackTotals(s);
+        const sel = s.id === state.selectedStackId ? 'selected' : '';
+        return `<option value="${s.id}" ${sel}>${esc(s.stackNo)} &mdash; ${esc(s.commodity)} (${fmtIN(t.totalBags)} Bags)</option>`;
+      }).join('');
+
+      const stack = state.stacks.find(s => s.id === state.selectedStackId);
+      if (!stack) return;
+      const t = calcStackTotals(stack);
+
+      const rowsHtml = (stack.rows || []).map((row, idx) => {
+        const c = calcRow(row);
+        return `
+          <tr>
+            <td class="tabular" style="font-weight:700; color:var(--slate-500);">${idx + 1}</td>
+            <td>
+              <input type="number" min="0" step="1" class="input tabular" style="min-width:74px; font-weight:700;"
+                placeholder="0" value="${row.blocks === '' ? '' : row.blocks}"
+                oninput="updateRow('${row.id}', 'blocks', this.value)" />
+            </td>
+            <td>
+              <div class="plan-wrap">
+                <input type="text" class="input tabular" style="min-width:96px; font-weight:600;"
+                  placeholder="12+8" value="${esc(row.stackPlan ?? '')}"
+                  oninput="updateRow('${row.id}', 'stackPlan', this.value)" />
+                <span class="plan-badge tabular" id="pbadge_${row.id}">= ${fmtIN(c.planSum)}</span>
+              </div>
+            </td>
+            <td>
+              <input type="number" min="0" step="1" class="input tabular" style="min-width:74px; font-weight:700;"
+                placeholder="0" value="${row.height === '' ? '' : row.height}"
+                oninput="updateRow('${row.id}', 'height', this.value)" />
+            </td>
+            <td>
+              <input type="number" min="0" step="1" class="input tabular" style="min-width:82px; font-weight:700;"
+                placeholder="0" value="${row.looseBags === '' ? '' : (row.looseBags ?? 0)}"
+                oninput="updateRow('${row.id}', 'looseBags', this.value)" />
+            </td>
+            <td>
+              <span class="formula-pill tabular" id="fprev_${row.id}">${esc(c.formulaShort)}</span>
+            </td>
+            <td class="text-right tabular">
+              <strong style="font-size:15px; color:var(--emerald-dark);" id="rtotal_${row.id}">${fmtIN(c.total)}</strong>
+            </td>
+            <td class="text-center">
+              <button class="btn btn-danger-outline btn-sm" title="Delete row" onclick="deleteRow('${row.id}')">&times;</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      workspace.innerHTML = `
+        <div class="stack-banner">
+          <div class="banner-item">
+            <span>Stack No.</span>
+            <strong>${esc(stack.stackNo)}</strong>
+          </div>
+          <div class="banner-item">
+            <span>Commodity</span>
+            <strong>${esc(stack.commodity)}</strong>
+          </div>
+          <div class="banner-item">
+            <span>Date of Storage</span>
+            <strong class="tabular">${esc(stack.dateOfStorage || '-')}</strong>
+          </div>
+          <div class="banner-item">
+            <span>Book Bags</span>
+            <strong class="tabular">${t.bookBags !== null ? fmtIN(t.bookBags) : '-'}</strong>
+          </div>
+          <div class="banner-item highlight">
+            <span>Total Counted</span>
+            <strong class="tabular" id="bannerCounted">${fmtIN(t.totalBags)}</strong>
+          </div>
+          <div class="banner-item">
+            <span>Variance</span>
+            <div id="bannerVariance" style="margin-top:3px;">${formatVarianceBadge(t.variance)}</div>
+          </div>
+        </div>
+
+        <div class="table-wrap" style="margin-top:14px;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th style="width:4%;">#</th>
+                <th style="width:11%;">Blocks</th>
+                <th style="width:22%;">Stack Plan</th>
+                <th style="width:11%;">Height</th>
+                <th style="width:12%;">Loose Bags</th>
+                <th style="width:23%;">Formula Preview</th>
+                <th class="text-right" style="width:11%;">Row Total</th>
+                <th class="text-center" style="width:6%;">Delete</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="btn-group" style="margin-top:12px;">
+          <button class="btn btn-primary" onclick="addRow()">+ Add Row</button>
+          <button class="btn btn-outline" onclick="duplicateLastRow()">Duplicate Last Row</button>
+          <button class="btn btn-danger-outline" onclick="confirmClearRows()">Clear All Rows</button>
+        </div>
+
+        <div class="counting-footer">
+          <div class="footer-metrics">
+            <div class="metric-block">
+              <span>Book Bags</span>
+              <strong class="tabular" id="footBook">${t.bookBags !== null ? fmtIN(t.bookBags) : '-'}</strong>
+            </div>
+            <div class="metric-block grand">
+              <span>Stack Total Counted Bags</span>
+              <strong class="tabular" id="footTotal">${fmtIN(t.totalBags)}</strong>
+            </div>
+            <div class="metric-block">
+              <span>Variance</span>
+              <div id="footVariance" style="margin-top:4px;">${formatVarianceBadge(t.variance)}</div>
+            </div>
+          </div>
+          <div class="btn-group">
+            <button class="btn btn-emerald" onclick="saveAndNextStack()">Save &amp; Next Stack &rarr;</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function onSelectStack(stackId) {
+      state.selectedStackId = stackId;
+      saveState();
+      renderCountingPage();
+    }
+
+    function selectAdjacentStack(delta) {
+      if (state.stacks.length <= 1) return;
+      const idx = state.stacks.findIndex(s => s.id === state.selectedStackId);
+      const nextIdx = (idx + delta + state.stacks.length) % state.stacks.length;
+      state.selectedStackId = state.stacks[nextIdx].id;
+      saveState();
+      renderCountingPage();
+    }
+
+    function updateRow(rowId, field, value) {
+      const stack = state.stacks.find(s => s.id === state.selectedStackId);
+      if (!stack) return;
+      const row = stack.rows.find(r => r.id === rowId);
+      if (!row) return;
+      row[field] = value;
+      saveState();
+
+      const c = calcRow(row);
+      const pbadge = document.getElementById('pbadge_' + rowId);
+      const fprev = document.getElementById('fprev_' + rowId);
+      const rtotal = document.getElementById('rtotal_' + rowId);
+      if (pbadge) pbadge.textContent = `= ${fmtIN(c.planSum)}`;
+      if (fprev) fprev.textContent = c.formulaShort;
+      if (rtotal) rtotal.textContent = fmtIN(c.total);
+
+      refreshCountingTotals(stack);
+      updateKPIs();
+    }
+
+    function refreshCountingTotals(stack) {
+      const t = calcStackTotals(stack);
+      const elBook = document.getElementById('footBook');
+      const elTotal = document.getElementById('footTotal');
+      const elFootVar = document.getElementById('footVariance');
+      const elBannerCounted = document.getElementById('bannerCounted');
+      const elBannerVar = document.getElementById('bannerVariance');
+      if (elBook) elBook.textContent = t.bookBags !== null ? fmtIN(t.bookBags) : '-';
+      if (elTotal) elTotal.textContent = fmtIN(t.totalBags);
+      if (elFootVar) elFootVar.innerHTML = formatVarianceBadge(t.variance);
+      if (elBannerCounted) elBannerCounted.textContent = fmtIN(t.totalBags);
+      if (elBannerVar) elBannerVar.innerHTML = formatVarianceBadge(t.variance);
+
+      // Update selected option label in dropdown
+      const selector = document.getElementById('stackSelector');
+      if (selector) {
+        const opt = selector.querySelector(`option[value="${stack.id}"]`);
+        if (opt) {
+          opt.textContent = `${stack.stackNo} — ${stack.commodity} (${fmtIN(t.totalBags)} Bags)`;
+        }
+      }
+    }
+
+    function addRow() {
+      const stack = state.stacks.find(s => s.id === state.selectedStackId);
+      if (!stack) return;
+      const last = stack.rows[stack.rows.length - 1];
+      stack.rows.push({
+        id: uid(),
+        blocks: '',
+        stackPlan: last ? last.stackPlan : '12+8',
+        height: '',
+        looseBags: 0
+      });
+      saveState();
+      renderCountingPage();
+    }
+
+    function duplicateLastRow() {
+      const stack = state.stacks.find(s => s.id === state.selectedStackId);
+      if (!stack || stack.rows.length === 0) return;
+      const last = stack.rows[stack.rows.length - 1];
+      stack.rows.push({
+        id: uid(),
+        blocks: last.blocks,
+        stackPlan: last.stackPlan,
+        height: last.height,
+        looseBags: last.looseBags
+      });
+      saveState();
+      renderCountingPage();
+      updateKPIs();
+      showToast('Last row duplicated.');
+    }
+
+    function deleteRow(rowId) {
+      const stack = state.stacks.find(s => s.id === state.selectedStackId);
+      if (!stack) return;
+      if (stack.rows.length <= 1) {
+        stack.rows[0] = { id: uid(), blocks: '', stackPlan: stack.rows[0].stackPlan || '12+8', height: '', looseBags: 0 };
+      } else {
+        stack.rows = stack.rows.filter(r => r.id !== rowId);
+      }
+      saveState();
+      renderCountingPage();
+      updateKPIs();
+    }
+
+    function confirmClearRows() {
+      const stack = state.stacks.find(s => s.id === state.selectedStackId);
+      if (!stack) return;
+      openConfirm(
+        'Clear All Rows',
+        `Are you sure you want to clear all counting rows for stack "${stack.stackNo}"?`,
+        () => {
+          stack.rows = [{ id: uid(), blocks: '', stackPlan: '12+8', height: '', looseBags: 0 }];
+          saveState();
+          renderCountingPage();
+          updateKPIs();
+          showToast(`Cleared rows for ${stack.stackNo}.`);
+        }
+      );
+    }
+
+    function saveAndNextStack() {
+      saveState();
+      if (state.stacks.length <= 1) {
+        showToast('Saved! No other stacks available.');
+        return;
+      }
+      const idx = state.stacks.findIndex(s => s.id === state.selectedStackId);
+      const nextIdx = (idx + 1) % state.stacks.length;
+      state.selectedStackId = state.stacks[nextIdx].id;
+      saveState();
+      renderCountingPage();
+      showToast(`Saved! Switched to ${state.stacks[nextIdx].stackNo}.`);
+    }
+
+    // =========================================================
+    // TAB 3: PRINT / EXPORT REPORT
+    // =========================================================
+    function populateReportStackFilter() {
+      const sel = document.getElementById('reportStackFilter');
+      const prev = sel.value || 'ALL';
+      sel.innerHTML = `<option value="ALL">All Stacks</option>` +
+        state.stacks.map(s => `<option value="${s.id}">${esc(s.stackNo)} &mdash; ${esc(s.commodity)}</option>`).join('');
+      if (prev === 'ALL' || state.stacks.some(s => s.id === prev)) {
+        sel.value = prev;
+      } else {
+        sel.value = 'ALL';
+      }
+    }
+
+    function getFilteredReportStacks() {
+      const filter = document.getElementById('reportStackFilter').value || 'ALL';
+      if (filter === 'ALL') return state.stacks;
+      return state.stacks.filter(s => s.id === filter);
+    }
+
+    function renderReportPage() {
+      const sheet = document.getElementById('reportSheet');
+      const stacks = getFilteredReportStacks();
+      const showSummary = document.getElementById('chkIncludeSummary').checked;
+      const showDetails = document.getElementById('chkIncludeDetails').checked;
+
+      let grandCounted = 0;
+      let grandBook = 0;
+      let anyBook = false;
+
+      stacks.forEach(s => {
+        const t = calcStackTotals(s);
+        grandCounted += t.totalBags;
+        if (t.bookBags !== null) {
+          grandBook += t.bookBags;
+          anyBook = true;
+        }
+      });
+      const grandVariance = anyBook ? (grandCounted - grandBook) : null;
+
+      // Commodity-Wise Summary for Report
+      const commoditySummary = getCommoditySummary(stacks);
+      const commodityRows = commoditySummary.map(item => {
+        const stackLabel = item.stacks === 1 ? '1 Stack' : `${fmtIN(item.stacks)} Stacks`;
+        return `
+          <tr>
+            <td><strong>${esc(item.commodity)}</strong></td>
+            <td class="text-right tabular">${stackLabel}</td>
+            <td class="text-right tabular"><strong>${fmtIN(item.totalBags)} Bags</strong></td>
+          </tr>
+        `;
+      }).join('');
+      const commoditySummaryHtml = `
+        <div class="report-section-title">Commodity-Wise Summary</div>
+        <table class="report-table">
+          <thead>
+            <tr>
+              <th>Commodity</th>
+              <th class="text-right">Stacks</th>
+              <th class="text-right">Total Counted Bags</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${commodityRows || '<tr><td colspan="3" class="text-center">No stacks selected.</td></tr>'}
+            <tr style="background:var(--slate-100); font-weight:800;">
+              <td colspan="2" class="text-right">Grand Total Counted Bags:</td>
+              <td class="text-right tabular">${fmtIN(grandCounted)} Bags</td>
+            </tr>
+          </tbody>
+        </table>
+      `;
+
+      let summaryHtml = '';
+      if (showSummary) {
+        const rows = stacks.map(s => {
+          const t = calcStackTotals(s);
+          return `
+            <tr>
+              <td><strong>${esc(s.stackNo)}</strong></td>
+              <td>${esc(s.commodity)}</td>
+              <td class="tabular">${esc(s.dateOfStorage || '-')}</td>
+              <td class="text-right tabular">${t.bookBags !== null ? fmtIN(t.bookBags) : '-'}</td>
+              <td class="text-right tabular"><strong>${fmtIN(t.totalBags)}</strong></td>
+              <td class="text-right tabular">${formatVarianceText(t.variance)}</td>
+            </tr>
+          `;
+        }).join('');
+
+        summaryHtml = `
+          <div class="report-section-title">Stack-Wise Summary Table</div>
+          <table class="report-table">
+            <thead>
+              <tr>
+                <th>Stack No.</th>
+                <th>Commodity</th>
+                <th>Date of Storage</th>
+                <th class="text-right">Book Bags</th>
+                <th class="text-right">Counted Bags</th>
+                <th class="text-right">Variance</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows || '<tr><td colspan="6" class="text-center">No stacks selected.</td></tr>'}
+              <tr style="background:var(--slate-100); font-weight:800;">
+                <td colspan="3" class="text-right">Grand Total:</td>
+                <td class="text-right tabular">${anyBook ? fmtIN(grandBook) : '-'}</td>
+                <td class="text-right tabular">${fmtIN(grandCounted)}</td>
+                <td class="text-right tabular">${formatVarianceText(grandVariance)}</td>
+              </tr>
+            </tbody>
+          </table>
+        `;
+      }
+
+      let detailsHtml = '';
+      if (showDetails) {
+        const cards = stacks.map(s => {
+          const t = calcStackTotals(s);
+          const calcRows = (s.rows || []).map((r, idx) => {
+            const c = calcRow(r);
+            return `
+              <tr>
+                <td class="text-center tabular">${idx + 1}</td>
+                <td class="text-right tabular">${fmtIN(c.blocks)}</td>
+                <td class="tabular">${esc(c.planExpr)} <span style="color:var(--slate-600);">(= ${fmtIN(c.planSum)})</span></td>
+                <td class="text-right tabular">${fmtIN(c.height)}</td>
+                <td class="text-right tabular">${fmtIN(c.loose)}</td>
+                <td class="tabular" style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size:11.5px;">${esc(c.formulaReport)}</td>
+                <td class="text-right tabular"><strong>${fmtIN(c.total)}</strong></td>
+              </tr>
+            `;
+          }).join('');
+
+          return `
+            <div class="report-stack-card">
+              <div class="report-stack-head">
+                <div><strong>Stack No.:</strong> ${esc(s.stackNo)} &nbsp;|&nbsp; <strong>Commodity:</strong> ${esc(s.commodity)}</div>
+                <div><strong>Date of Storage:</strong> <span class="tabular">${esc(s.dateOfStorage || '-')}</span></div>
+              </div>
+              <table class="report-table">
+                <thead>
+                  <tr>
+                    <th class="text-center" style="width:7%;">Row #</th>
+                    <th class="text-right" style="width:9%;">Blocks</th>
+                    <th style="width:16%;">Stack Plan</th>
+                    <th class="text-right" style="width:9%;">Height</th>
+                    <th class="text-right" style="width:11%;">Loose Bags</th>
+                    <th style="width:36%;">Formula</th>
+                    <th class="text-right" style="width:12%;">Row Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${calcRows}
+                  <tr class="report-subtotal-row">
+                    <td colspan="6" class="text-right">Stack Total Counted Bags:</td>
+                    <td class="text-right tabular">${fmtIN(t.totalBags)}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          `;
+        }).join('');
+
+        detailsHtml = `
+          <div class="report-section-title">Detailed Stack-Wise Counting Sheet</div>
+          ${cards || '<p style="color:var(--slate-500);">No stacks selected.</p>'}
+        `;
+      }
+
+      sheet.innerHTML = `
+        <div class="report-header">
+          <h2>Godown Stack-wise Counting Sheet</h2>
+          <p>${esc(state.meta.godownName || 'Godown / Depot')}</p>
+        </div>
+
+        <table class="report-meta">
+          <tr>
+            <td class="lbl">Godown / Depot</td>
+            <td>${esc(state.meta.godownName || '-')}</td>
+            <td class="lbl">Report Date</td>
+            <td class="tabular">${esc(state.meta.countingDate || '-')}</td>
+          </tr>
+          <tr>
+            <td class="lbl">Prepared By</td>
+            <td>${esc(state.meta.officerName || '-')}</td>
+            <td class="lbl">Checked By</td>
+            <td>${esc(state.meta.checkedBy || '-')}</td>
+          </tr>
+        </table>
+
+        <div class="report-grand-banner tabular" style="margin-bottom:14px;">
+          <span>Grand Total Counted Bags</span>
+          <span>${fmtIN(grandCounted)} Bags</span>
+        </div>
+
+        ${commoditySummaryHtml}
+        ${summaryHtml}
+        ${detailsHtml}
+
+        <div class="signatures">
+          <div>
+            <div class="sig-line">Prepared By</div>
+          </div>
+          <div>
+            <div class="sig-line">Checked By</div>
+          </div>
+          <div>
+            <div class="sig-line">Manager</div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Export CSV (Excel)
+    function exportCSV() {
+      const stacks = getFilteredReportStacks();
+      const commoditySummary = getCommoditySummary(stacks);
+      const lines = [];
+
+      // Commodity-Wise Summary section
+      lines.push(['COMMODITY-WISE SUMMARY'].map(csvEsc).join(','));
+      lines.push(['Commodity', 'Stacks', 'Total Counted Bags'].map(csvEsc).join(','));
+      let grandBags = 0;
+      commoditySummary.forEach(item => {
+        grandBags += item.totalBags;
+        lines.push([item.commodity, item.stacks, item.totalBags].map(csvEsc).join(','));
+      });
+      lines.push(['Grand Total Counted Bags', '', grandBags].map(csvEsc).join(','));
+      lines.push('');
+
+      // Detailed Stack-Wise Counting section
+      lines.push(['DETAILED STACK-WISE COUNTING'].map(csvEsc).join(','));
+      const headers = [
+        'Stack No.', 'Commodity', 'Date of Storage', 'Book Bags',
+        'Row #', 'Blocks', 'Stack Plan', 'Plan Sum', 'Height',
+        'Loose Bags', 'Formula', 'Row Total'
+      ];
+      lines.push(headers.map(csvEsc).join(','));
+
+      stacks.forEach(s => {
+        const bookVal = (s.bookBags !== null && s.bookBags !== undefined && s.bookBags !== '') ? s.bookBags : '';
+        (s.rows || []).forEach((r, idx) => {
+          const c = calcRow(r);
+          lines.push([
+            s.stackNo,
+            s.commodity,
+            s.dateOfStorage || '',
+            bookVal,
+            idx + 1,
+            c.blocks,
+            c.planExpr,
+            c.planSum,
+            c.height,
+            c.loose,
+            c.formulaReport,
+            c.total
+          ].map(csvEsc).join(','));
+        });
+      });
+
+      const csv = '\uFEFF' + lines.join('\r\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const dateTag = (state.meta.countingDate || 'report').replace(/-/g, '');
+      a.download = `Godown_Stack_Counting_${dateTag}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('CSV file exported successfully.');
+    }
+
+    // Backup & Restore JSON
+    function backupJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const dateTag = (state.meta.countingDate || 'backup').replace(/-/g, '');
+      a.download = `Godown_Backup_${dateTag}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('JSON backup downloaded.');
+    }
+
+    function triggerRestoreJSON() {
+      document.getElementById('jsonRestoreInput').click();
+    }
+
+    function restoreJSON(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed && Array.isArray(parsed.stacks)) {
+            state = parsed;
+            ensureSelectedStack();
+            saveState();
+            bindMetaInputs();
+            renderStacksTable();
+            renderCountingPage();
+            populateReportStackFilter();
+            renderReportPage();
+            showToast('Backup restored successfully.');
+          } else {
+            showToast('Invalid JSON backup file.');
+          }
+        } catch (err) {
+          showToast('Error reading JSON file.');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function confirmResetDemo() {
+      openConfirm(
+        'Reset Demo Data',
+        'Are you sure you want to clear all current entries and restore the default demo stacks (S-01, S-02, and S-03)?',
+        () => {
+          state = getDefaultState();
+          saveState();
+          bindMetaInputs();
+          renderStacksTable();
+          renderCountingPage();
+          populateReportStackFilter();
+          renderReportPage();
+          showToast('Demo data restored.');
+        }
+      );
+    }
+
+    // Confirm Modal helpers
+    function openConfirm(title, message, onOk) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      confirmCallback = onOk;
+      document.getElementById('confirmModal').classList.add('open');
+    }
+    function closeConfirmModal() {
+      document.getElementById('confirmModal').classList.remove('open');
+      confirmCallback = null;
+    }
+    document.getElementById('confirmOkBtn').addEventListener('click', () => {
+      if (typeof confirmCallback === 'function') confirmCallback();
+      closeConfirmModal();
+    });
+
+    // Toast notification
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+    }
+
+    // Initial render
+    bindMetaInputs();
+    renderStacksTable();
+    renderCountingPage();
+    populateReportStackFilter();
+    renderReportPage();
+  </script>
+</body>
+</html>
