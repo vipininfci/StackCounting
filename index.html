@@ -971,13 +971,12 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
           </svg>
         </div>
-        <h2>Godown Stack Counting Sheet</h2>
-        <p>Multi-Godown Access Portal &bull; Sign in to continue</p>
+        <h2>Stack Counting Tool</h2>
       </div>
       <div class="auth-body">
         <div id="authError" class="auth-error"></div>
         <div id="authFirebaseNotice" class="auth-note">
-          Connected to Firebase Cloud (<strong>countingsheet-901a9</strong>). Contact your Admin to obtain your User ID and Password.
+          Contact your Admin to obtain your User ID and Password.
         </div>
 
         <div>
@@ -1009,7 +1008,7 @@
             </svg>
           </div>
           <div>
-            <h1>Godown Stack Counting Sheet</h1>
+            <h1>Stack Counting Sheet</h1>
           </div>
         </div>
         <div class="user-bar">
@@ -1196,18 +1195,22 @@
           </div>
 
           <div class="report-controls">
-            <div style="display:flex; align-items:center; gap:8px;">
-              <label for="reportStackFilter" style="font-weight:600; color:var(--slate-700);">Include Stacks:</label>
-              <select id="reportStackFilter" class="select" style="width:auto; min-width:200px; padding:6px 10px; font-size:13px;" onchange="renderReportPage()"></select>
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+              <button type="button" class="btn btn-primary btn-sm" id="repTab-commodity" onclick="switchReportSubTab('commodity')">1. Commodity-Wise Summary</button>
+              <button type="button" class="btn btn-outline btn-sm" id="repTab-summary" onclick="switchReportSubTab('summary')">2. Stack-Wise Summary</button>
+              <button type="button" class="btn btn-outline btn-sm" id="repTab-counting" onclick="switchReportSubTab('counting')">3. Counting Sheet</button>
             </div>
-            <label class="checkbox-label">
-              <input type="checkbox" id="chkIncludeSummary" checked onchange="renderReportPage()" />
-              Include Summary Register Table
-            </label>
-            <label class="checkbox-label">
-              <input type="checkbox" id="chkIncludeDetails" checked onchange="renderReportPage()" />
-              Include Detailed Stack-wise Counting Breakdown
-            </label>
+            <div id="reportLiveSearchWrap" style="display:none; align-items:center; gap:8px; margin-left:auto;">
+              <label for="reportStackSearch" style="font-weight:600; color:var(--slate-700);">Search Stack No.:</label>
+              <input
+                type="text"
+                id="reportStackSearch"
+                class="input"
+                style="width:210px; padding:6px 10px; font-size:13px;"
+                placeholder="e.g. S-01"
+                oninput="renderReportPage()"
+              />
+            </div>
           </div>
         </div>
       </div>
@@ -2038,10 +2041,14 @@
         const key = (s.commodity || 'Unspecified').trim();
         const t = calcStackTotals(s);
         if (!map.has(key)) {
-          map.set(key, { commodity: key, stacks: 0, totalBags: 0 });
+          map.set(key, { commodity: key, stacks: 0, bookBags: 0, anyBook: false, totalBags: 0 });
         }
         const entry = map.get(key);
         entry.stacks += 1;
+        if (t.bookBags !== null) {
+          entry.bookBags += t.bookBags;
+          entry.anyBook = true;
+        }
         entry.totalBags += t.totalBags;
       });
       return Array.from(map.values());
@@ -2099,89 +2106,22 @@
     }
 
     // =========================================================
-    // TAB 1: STACKS DETAIL
+    // NAVIGATION TABS
     // =========================================================
-    function renderStacksTable() {
-      const q = (document.getElementById('stackSearch').value || '').trim().toLowerCase();
-      const tbody = document.getElementById('stacksTableBody');
-      const tfoot = document.getElementById('stacksTableFoot');
-
-      const filtered = state.stacks.filter(s => {
-        if (!q) return true;
-        return (s.stackNo || '').toLowerCase().includes(q) ||
-               (s.commodity || '').toLowerCase().includes(q);
-      });
-
-      if (filtered.length === 0) {
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="7" class="text-center" style="padding:28px; color:var(--slate-500);">
-              No stacks found. Click <strong>"+ Add New Stack"</strong> to create one.
-            </td>
-          </tr>
-        `;
-      } else {
-        tbody.innerHTML = filtered.map(s => {
-          const t = calcStackTotals(s);
-          const bookText = t.bookBags !== null ? fmtIN(t.bookBags) : '-';
-          return `
-            <tr>
-              <td><strong>${esc(s.stackNo)}</strong></td>
-              <td>${esc(s.commodity || '-')}</td>
-              <td class="tabular">${esc(s.dateOfStorage || '-')}</td>
-              <td class="text-right tabular">${bookText}</td>
-              <td class="text-right tabular"><strong style="color:var(--emerald-dark); font-size:14px;">${fmtIN(t.totalBags)}</strong></td>
-              <td class="text-right">${formatVarianceBadge(t.variance)}</td>
-              <td class="text-right" style="white-space:nowrap;">
-                <button class="btn btn-primary btn-sm" onclick="enterCounting('${s.id}')">Count</button>
-                <button class="btn btn-outline btn-sm" onclick="openEditStackModal('${s.id}')">Edit</button>
-                <button class="btn btn-danger-outline btn-sm" onclick="confirmDeleteStack('${s.id}')">Delete</button>
-              </td>
-            </tr>
-          `;
-        }).join('');
-      }
-
-      let sumBook = 0;
-      let anyBook = false;
-      let sumCounted = 0;
-      state.stacks.forEach(s => {
-        const t = calcStackTotals(s);
-        if (t.bookBags !== null) {
-          sumBook += t.bookBags;
-          anyBook = true;
-        }
-        sumCounted += t.totalBags;
-      });
-      const totalVar = anyBook ? (sumCounted - sumBook) : null;
-
-      tfoot.innerHTML = `
-        <tr>
-          <td colspan="3">Grand Total</td>
-          <td class="text-right tabular">${anyBook ? fmtIN(sumBook) : '-'}</td>
-          <td class="text-right tabular">${fmtIN(sumCounted)}</td>
-          <td class="text-right">${formatVarianceBadge(totalVar)}</td>
-          <td></td>
-        </tr>
-      `;
-      updateKPIs();
-      renderCommoditySummary();
-    }
-
-    function switchTab(tabId) {
+    function switchTab(tabName) {
       document.querySelectorAll('.nav-tab').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.tab === tabId);
+        btn.classList.toggle('active', btn.dataset.tab === tabName);
       });
       document.querySelectorAll('.tab-panel').forEach(panel => {
-        panel.classList.toggle('active', panel.id === 'tab-' + tabId);
+        panel.classList.toggle('active', panel.id === 'tab-' + tabName);
       });
-      if (tabId === 'stacks') renderStacksTable();
-      if (tabId === 'counting') renderCountingPage();
-      if (tabId === 'report') {
-        populateReportStackFilter();
+      if (tabName === 'stacks') {
+        renderStacksTable();
+      } else if (tabName === 'counting') {
+        renderCountingPage();
+      } else if (tabName === 'report') {
         renderReportPage();
-      }
-      if (tabId === 'admin' && typeof window.renderAdminTables === 'function') {
+      } else if (tabName === 'admin' && typeof window.renderAdminTables === 'function') {
         window.renderAdminTables();
       }
     }
@@ -2190,34 +2130,95 @@
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
 
-    function enterCounting(stackId) {
+    // =========================================================
+    // TAB 1: STACKS DETAIL (REGISTER)
+    // =========================================================
+    function renderStacksTable() {
+      updateKPIs();
+      renderCommoditySummary();
+
+      const tbody = document.getElementById('stacksTableBody');
+      const tfoot = document.getElementById('stacksTableFoot');
+      if (!tbody || !tfoot) return;
+
+      const q = (document.getElementById('stackSearch')?.value || '').trim().toLowerCase();
+      const filtered = state.stacks.filter(s => {
+        if (!q) return true;
+        return (s.stackNo || '').toLowerCase().includes(q) ||
+               (s.commodity || '').toLowerCase().includes(q);
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="text-center" style="padding:20px; color:var(--slate-500);">No stacks found. Click <strong>+ Add New Stack</strong> to get started.</td></tr>`;
+        tfoot.innerHTML = '';
+        return;
+      }
+
+      let sumBook = 0;
+      let anyBook = false;
+      let sumCounted = 0;
+
+      tbody.innerHTML = filtered.map(s => {
+        const t = calcStackTotals(s);
+        sumCounted += t.totalBags;
+        if (t.bookBags !== null) {
+          sumBook += t.bookBags;
+          anyBook = true;
+        }
+        return `
+          <tr>
+            <td><strong>${esc(s.stackNo)}</strong></td>
+            <td>${esc(s.commodity)}</td>
+            <td class="tabular">${esc(s.dateOfStorage || '-')}</td>
+            <td class="text-right tabular">${t.bookBags !== null ? fmtIN(t.bookBags) : '-'}</td>
+            <td class="text-right tabular"><strong style="color:var(--emerald-dark);">${fmtIN(t.totalBags)}</strong></td>
+            <td class="text-right">${formatVarianceBadge(t.variance)}</td>
+            <td class="text-right" style="white-space:nowrap;">
+              <button class="btn btn-primary btn-sm" onclick="goToStackCounting('${s.id}')">Count</button>
+              <button class="btn btn-outline btn-sm" onclick="openEditStackModal('${s.id}')">Edit</button>
+              <button class="btn btn-danger-outline btn-sm" onclick="deleteStack('${s.id}')">Delete</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      const sumVar = anyBook ? (sumCounted - sumBook) : null;
+      tfoot.innerHTML = `
+        <tr>
+          <td colspan="3">Grand Total (${fmtIN(filtered.length)} ${filtered.length === 1 ? 'Stack' : 'Stacks'})</td>
+          <td class="text-right tabular">${anyBook ? fmtIN(sumBook) : '-'}</td>
+          <td class="text-right tabular">${fmtIN(sumCounted)} Bags</td>
+          <td class="text-right tabular">${formatVarianceText(sumVar)}</td>
+          <td></td>
+        </tr>
+      `;
+    }
+
+    function goToStackCounting(stackId) {
       state.selectedStackId = stackId;
       saveState();
       switchTab('counting');
     }
 
-    // Add / Edit Stack Modal
     function openAddStackModal() {
       editingStackId = null;
       document.getElementById('stackModalTitle').textContent = 'Add New Stack';
-      const nextNum = String(state.stacks.length + 1).padStart(2, '0');
-      document.getElementById('modalStackNo').value = `S-${nextNum}`;
+      document.getElementById('modalStackNo').value = '';
       document.getElementById('modalCommodity').value = '';
-      document.getElementById('modalStorageDate').value = state.meta.countingDate || new Date().toISOString().slice(0, 10);
+      document.getElementById('modalStorageDate').value = state.meta?.countingDate || '';
       document.getElementById('modalBookBags').value = '';
       document.getElementById('stackModal').classList.add('open');
-      setTimeout(() => document.getElementById('modalCommodity').focus(), 50);
     }
 
-    function openEditStackModal(stackId) {
-      const s = state.stacks.find(x => x.id === stackId);
+    function openEditStackModal(id) {
+      const s = state.stacks.find(x => x.id === id);
       if (!s) return;
-      editingStackId = stackId;
-      document.getElementById('stackModalTitle').textContent = 'Edit Stack Details';
+      editingStackId = id;
+      document.getElementById('stackModalTitle').textContent = `Edit Stack (${s.stackNo})`;
       document.getElementById('modalStackNo').value = s.stackNo || '';
       document.getElementById('modalCommodity').value = s.commodity || '';
       document.getElementById('modalStorageDate').value = s.dateOfStorage || '';
-      document.getElementById('modalBookBags').value = (s.bookBags !== null && s.bookBags !== undefined && s.bookBags !== '') ? s.bookBags : '';
+      document.getElementById('modalBookBags').value = (s.bookBags !== null && s.bookBags !== undefined) ? s.bookBags : '';
       document.getElementById('stackModal').classList.add('open');
     }
 
@@ -2232,12 +2233,8 @@
       const bookRaw = document.getElementById('modalBookBags').value.trim();
       const bookBags = bookRaw === '' ? null : parseInt(bookRaw, 10);
 
-      if (!stackNo) {
-        showToast('Please enter a Stack Number.');
-        return;
-      }
-      if (!commodity) {
-        showToast('Please enter a Commodity name.');
+      if (!stackNo || !commodity) {
+        showToast('Please enter both Stack Number and Commodity.');
         return;
       }
 
@@ -2248,7 +2245,9 @@
           s.commodity = commodity;
           s.dateOfStorage = dateOfStorage;
           s.bookBags = isNaN(bookBags) ? null : bookBags;
-          if (typeof window.saveStackToFirestore === 'function') window.saveStackToFirestore(s);
+          if (typeof window.saveStackToFirestore === 'function') {
+            window.saveStackToFirestore(s);
+          }
           showToast(`Updated stack ${stackNo}.`);
         }
       } else {
@@ -2265,34 +2264,35 @@
         };
         state.stacks.push(newStack);
         state.selectedStackId = newStack.id;
-        if (typeof window.saveStackToFirestore === 'function') window.saveStackToFirestore(newStack);
+        if (typeof window.saveStackToFirestore === 'function') {
+          window.saveStackToFirestore(newStack);
+        }
         showToast(`Added stack ${stackNo}.`);
       }
 
       saveState();
       closeStackModal();
-      updateKPIs();
-      if (document.getElementById('tab-stacks').classList.contains('active')) renderStacksTable();
-      if (document.getElementById('tab-counting').classList.contains('active')) renderCountingPage();
-      if (document.getElementById('tab-report').classList.contains('active')) {
-        populateReportStackFilter();
-        renderReportPage();
-      }
+      renderStacksTable();
+      renderCountingPage();
+      renderReportPage();
     }
 
-    function confirmDeleteStack(stackId) {
-      const s = state.stacks.find(x => x.id === stackId);
+    function deleteStack(id) {
+      const s = state.stacks.find(x => x.id === id);
       if (!s) return;
       openConfirm(
         'Delete Stack',
-        `Are you sure you want to delete stack "${s.stackNo} (${s.commodity})" and all of its counting rows?`,
+        `Are you sure you want to delete Stack "${s.stackNo}" (${s.commodity})?`,
         () => {
-          state.stacks = state.stacks.filter(x => x.id !== stackId);
-          if (typeof window.deleteStackFromFirestore === 'function') window.deleteStackFromFirestore(stackId);
+          state.stacks = state.stacks.filter(x => x.id !== id);
           ensureSelectedStack();
           saveState();
+          if (typeof window.deleteStackFromFirestore === 'function') {
+            window.deleteStackFromFirestore(id);
+          }
           renderStacksTable();
-          updateKPIs();
+          renderCountingPage();
+          renderReportPage();
           showToast(`Deleted stack ${s.stackNo}.`);
         }
       );
@@ -2301,156 +2301,16 @@
     // =========================================================
     // TAB 2: COUNTING ENTRY
     // =========================================================
-    function renderCountingPage() {
-      ensureSelectedStack();
-      const selector = document.getElementById('stackSelector');
-      const workspace = document.getElementById('countingWorkspace');
+    let _rowSyncTimer = null;
 
-      if (state.stacks.length === 0) {
-        selector.innerHTML = `<option value="">No stacks available</option>`;
-        workspace.innerHTML = `
-          <div style="text-align:center; padding:32px; border:1px dashed var(--slate-300); border-radius:var(--radius-sm); margin-top:14px;">
-            <p style="color:var(--slate-500); margin-bottom:10px;">No stacks have been added yet.</p>
-            <button class="btn btn-primary" onclick="openAddStackModal()">+ Add First Stack</button>
-          </div>
-        `;
-        return;
-      }
-
-      selector.innerHTML = state.stacks.map(s => {
-        const t = calcStackTotals(s);
-        const sel = s.id === state.selectedStackId ? 'selected' : '';
-        return `<option value="${s.id}" ${sel}>${esc(s.stackNo)} &mdash; ${esc(s.commodity)} (${fmtIN(t.totalBags)} Bags)</option>`;
-      }).join('');
-
-      const stack = state.stacks.find(s => s.id === state.selectedStackId);
-      if (!stack) return;
-      const t = calcStackTotals(stack);
-
-      const rowsHtml = (stack.rows || []).map((row, idx) => {
-        const c = calcRow(row);
-        return `
-          <tr>
-            <td class="tabular" style="font-weight:700; color:var(--slate-500);">${idx + 1}</td>
-            <td>
-              <input type="number" min="0" step="1" class="input tabular" style="min-width:74px; font-weight:700;"
-                placeholder="0" value="${row.blocks === '' ? '' : row.blocks}"
-                oninput="updateRow('${row.id}', 'blocks', this.value)" />
-            </td>
-            <td>
-              <div class="plan-wrap">
-                <input type="text" class="input tabular" style="min-width:96px; font-weight:600;"
-                  placeholder="12+8" value="${esc(row.stackPlan ?? '')}"
-                  oninput="updateRow('${row.id}', 'stackPlan', this.value)" />
-                <span class="plan-badge tabular" id="pbadge_${row.id}">= ${fmtIN(c.planSum)}</span>
-              </div>
-            </td>
-            <td>
-              <input type="number" min="0" step="1" class="input tabular" style="min-width:74px; font-weight:700;"
-                placeholder="0" value="${row.height === '' ? '' : row.height}"
-                oninput="updateRow('${row.id}', 'height', this.value)" />
-            </td>
-            <td>
-              <input type="number" min="0" step="1" class="input tabular" style="min-width:82px; font-weight:700;"
-                placeholder="0" value="${row.looseBags === '' ? '' : (row.looseBags ?? 0)}"
-                oninput="updateRow('${row.id}', 'looseBags', this.value)" />
-            </td>
-            <td>
-              <span class="formula-pill tabular" id="fprev_${row.id}">${esc(c.formulaShort)}</span>
-            </td>
-            <td class="text-right tabular">
-              <strong style="font-size:15px; color:var(--emerald-dark);" id="rtotal_${row.id}">${fmtIN(c.total)}</strong>
-            </td>
-            <td class="text-center">
-              <button class="btn btn-danger-outline btn-sm" title="Delete row" onclick="deleteRow('${row.id}')">&times;</button>
-            </td>
-          </tr>
-        `;
-      }).join('');
-
-      workspace.innerHTML = `
-        <div class="stack-banner">
-          <div class="banner-item">
-            <span>Stack No.</span>
-            <strong>${esc(stack.stackNo)}</strong>
-          </div>
-          <div class="banner-item">
-            <span>Commodity</span>
-            <strong>${esc(stack.commodity)}</strong>
-          </div>
-          <div class="banner-item">
-            <span>Date of Storage</span>
-            <strong class="tabular">${esc(stack.dateOfStorage || '-')}</strong>
-          </div>
-          <div class="banner-item">
-            <span>Book Bags</span>
-            <strong class="tabular">${t.bookBags !== null ? fmtIN(t.bookBags) : '-'}</strong>
-          </div>
-          <div class="banner-item highlight">
-            <span>Total Counted</span>
-            <strong class="tabular" id="bannerCounted">${fmtIN(t.totalBags)}</strong>
-          </div>
-          <div class="banner-item">
-            <span>Variance</span>
-            <div id="bannerVariance" style="margin-top:3px;">${formatVarianceBadge(t.variance)}</div>
-          </div>
-        </div>
-
-        <div class="table-wrap" style="margin-top:14px;">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th style="width:4%;">#</th>
-                <th style="width:11%;">Blocks</th>
-                <th style="width:22%;">Stack Plan</th>
-                <th style="width:11%;">Height</th>
-                <th style="width:12%;">Loose Bags</th>
-                <th style="width:23%;">Formula Preview</th>
-                <th class="text-right" style="width:11%;">Row Total</th>
-                <th class="text-center" style="width:6%;">Delete</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${rowsHtml}
-            </tbody>
-          </table>
-        </div>
-
-        <div class="btn-group" style="margin-top:12px;">
-          <button class="btn btn-primary" onclick="addRow()">+ Add Row</button>
-          <button class="btn btn-outline" onclick="duplicateLastRow()">Duplicate Last Row</button>
-          <button class="btn btn-danger-outline" onclick="confirmClearRows()">Clear All Rows</button>
-        </div>
-
-        <div class="counting-footer">
-          <div class="footer-metrics">
-            <div class="metric-block">
-              <span>Book Bags</span>
-              <strong class="tabular" id="footBook">${t.bookBags !== null ? fmtIN(t.bookBags) : '-'}</strong>
-            </div>
-            <div class="metric-block grand">
-              <span>Stack Total Counted Bags</span>
-              <strong class="tabular" id="footTotal">${fmtIN(t.totalBags)}</strong>
-            </div>
-            <div class="metric-block">
-              <span>Variance</span>
-              <div id="footVariance" style="margin-top:4px;">${formatVarianceBadge(t.variance)}</div>
-            </div>
-          </div>
-          <div class="btn-group">
-            <button class="btn btn-emerald" onclick="saveAndNextStack()">Save &amp; Next Stack &rarr;</button>
-          </div>
-        </div>
-      `;
-    }
-
-    function selectAdjacentStack(step) {
-      if (state.stacks.length <= 1) return;
-      const idx = state.stacks.findIndex(s => s.id === state.selectedStackId);
-      const nextIdx = (idx + step + state.stacks.length) % state.stacks.length;
-      state.selectedStackId = state.stacks[nextIdx].id;
+    function queueStackSync(stack) {
       saveState();
-      renderCountingPage();
+      clearTimeout(_rowSyncTimer);
+      _rowSyncTimer = setTimeout(() => {
+        if (typeof window.saveStackToFirestore === 'function' && stack) {
+          window.saveStackToFirestore(stack);
+        }
+      }, 450);
     }
 
     function onSelectStack(stackId) {
@@ -2459,71 +2319,149 @@
       renderCountingPage();
     }
 
-    let _rowSyncTimer = null;
-    function scheduleStackSync(stack) {
-      clearTimeout(_rowSyncTimer);
-      _rowSyncTimer = setTimeout(() => {
-        if (typeof window.saveStackToFirestore === 'function') {
-          window.saveStackToFirestore(stack);
-        }
-      }, 450);
+    function selectAdjacentStack(delta) {
+      if (state.stacks.length === 0) return;
+      const idx = state.stacks.findIndex(s => s.id === state.selectedStackId);
+      const nextIdx = (idx + delta + state.stacks.length) % state.stacks.length;
+      state.selectedStackId = state.stacks[nextIdx].id;
+      saveState();
+      renderCountingPage();
+    }
+
+    function renderCountingPage() {
+      const selector = document.getElementById('stackSelector');
+      const workspace = document.getElementById('countingWorkspace');
+      if (!selector || !workspace) return;
+
+      ensureSelectedStack();
+      selector.innerHTML = state.stacks.map(s =>
+        `<option value="${s.id}" ${s.id === state.selectedStackId ? 'selected' : ''}>${esc(s.stackNo)} — ${esc(s.commodity)}</option>`
+      ).join('');
+
+      const stack = state.stacks.find(s => s.id === state.selectedStackId);
+      if (!stack) {
+        workspace.innerHTML = `<p style="padding:20px 0; color:var(--slate-500);">No stacks available. Click <strong>+ New Stack</strong> to create one.</p>`;
+        return;
+      }
+
+      if (!Array.isArray(stack.rows)) stack.rows = [];
+      const t = calcStackTotals(stack);
+
+      const rowsHtml = stack.rows.map((r, idx) => {
+        const c = calcRow(r);
+        return `
+          <tr>
+            <td class="text-center tabular">${idx + 1}</td>
+            <td>
+              <input type="number" min="0" step="1" class="input tabular" style="width:90px;"
+                value="${esc(r.blocks)}" oninput="updateRow('${r.id}', 'blocks', this.value)" placeholder="0" />
+            </td>
+            <td>
+              <div class="plan-wrap">
+                <input type="text" class="input tabular" style="width:120px;"
+                  value="${esc(r.stackPlan)}" oninput="updateRow('${r.id}', 'stackPlan', this.value)" placeholder="e.g. 12+8" />
+                <span class="plan-badge tabular" id="plan-sum-${r.id}">= ${fmtIN(c.planSum)}</span>
+              </div>
+            </td>
+            <td>
+              <input type="number" min="0" step="1" class="input tabular" style="width:90px;"
+                value="${esc(r.height)}" oninput="updateRow('${r.id}', 'height', this.value)" placeholder="0" />
+            </td>
+            <td>
+              <input type="number" min="0" step="1" class="input tabular" style="width:95px;"
+                value="${esc(r.looseBags)}" oninput="updateRow('${r.id}', 'looseBags', this.value)" placeholder="0" />
+            </td>
+            <td><span class="formula-pill tabular" id="formula-${r.id}">${esc(c.formulaShort)}</span></td>
+            <td class="text-right tabular"><strong id="row-total-${r.id}">${fmtIN(c.total)}</strong></td>
+            <td class="text-right">
+              <button class="btn btn-danger-outline btn-sm" onclick="deleteRow('${r.id}')">Remove</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      workspace.innerHTML = `
+        <div class="stack-banner">
+          <div class="banner-item"><span>Stack No.</span><strong>${esc(stack.stackNo)}</strong></div>
+          <div class="banner-item"><span>Commodity</span><strong>${esc(stack.commodity)}</strong></div>
+          <div class="banner-item"><span>Date of Storage</span><strong class="tabular">${esc(stack.dateOfStorage || '-')}</strong></div>
+          <div class="banner-item"><span>Book Bags</span><strong class="tabular">${t.bookBags !== null ? fmtIN(t.bookBags) : '-'}</strong></div>
+          <div class="banner-item highlight"><span>Counted Bags</span><strong class="tabular" id="bannerCountedBags">${fmtIN(t.totalBags)}</strong></div>
+          <div class="banner-item"><span>Variance</span><div id="bannerVariance">${formatVarianceBadge(t.variance)}</div></div>
+        </div>
+
+        <div class="table-wrap" style="margin-top:14px;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="text-center">#</th>
+                <th>Blocks</th>
+                <th>Stack Plan</th>
+                <th>Height</th>
+                <th>Loose Bags</th>
+                <th>Formula</th>
+                <th class="text-right">Row Total</th>
+                <th class="text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml || '<tr><td colspan="8" class="text-center" style="padding:18px; color:var(--slate-500);">No rows yet. Click <strong>+ Add Row</strong> below.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="counting-footer">
+          <div class="btn-group">
+            <button class="btn btn-primary" onclick="addRow()">+ Add Row</button>
+            <button class="btn btn-outline" onclick="duplicateLastRow()">Duplicate Last Row</button>
+            <button class="btn btn-danger-outline" onclick="confirmClearRows()">Clear Rows</button>
+          </div>
+          <div class="footer-metrics">
+            <div class="metric-block"><span>Total Blocks</span><strong class="tabular" id="footerBlocks">${fmtIN(t.totalBlocks)}</strong></div>
+            <div class="metric-block"><span>Loose Bags</span><strong class="tabular" id="footerLoose">${fmtIN(t.totalLoose)}</strong></div>
+            <div class="metric-block grand"><span>Stack Total</span><strong class="tabular" id="footerGrandTotal">${fmtIN(t.totalBags)} Bags</strong></div>
+          </div>
+        </div>
+      `;
     }
 
     function updateRow(rowId, field, value) {
       const stack = state.stacks.find(s => s.id === state.selectedStackId);
       if (!stack) return;
-      const row = stack.rows.find(r => r.id === rowId);
+      const row = (stack.rows || []).find(r => r.id === rowId);
       if (!row) return;
+
       row[field] = value;
-      saveState();
-      scheduleStackSync(stack);
-
       const c = calcRow(row);
-      const pbadge = document.getElementById('pbadge_' + rowId);
-      const fprev = document.getElementById('fprev_' + rowId);
-      const rtotal = document.getElementById('rtotal_' + rowId);
-      if (pbadge) pbadge.textContent = `= ${fmtIN(c.planSum)}`;
-      if (fprev) fprev.textContent = c.formulaShort;
-      if (rtotal) rtotal.textContent = fmtIN(c.total);
-
-      refreshCountingTotals(stack);
-      updateKPIs();
-    }
-
-    function refreshCountingTotals(stack) {
       const t = calcStackTotals(stack);
-      const elBook = document.getElementById('footBook');
-      const elTotal = document.getElementById('footTotal');
-      const elFootVar = document.getElementById('footVariance');
-      const elBannerCounted = document.getElementById('bannerCounted');
-      const elBannerVar = document.getElementById('bannerVariance');
-      if (elBook) elBook.textContent = t.bookBags !== null ? fmtIN(t.bookBags) : '-';
-      if (elTotal) elTotal.textContent = fmtIN(t.totalBags);
-      if (elFootVar) elFootVar.innerHTML = formatVarianceBadge(t.variance);
-      if (elBannerCounted) elBannerCounted.textContent = fmtIN(t.totalBags);
-      if (elBannerVar) elBannerVar.innerHTML = formatVarianceBadge(t.variance);
 
-      // Update selected option label in dropdown
-      const selector = document.getElementById('stackSelector');
-      if (selector) {
-        const opt = selector.querySelector(`option[value="${stack.id}"]`);
-        if (opt) {
-          opt.textContent = `${stack.stackNo} — ${stack.commodity} (${fmtIN(t.totalBags)} Bags)`;
-        }
-      }
+      const planEl = document.getElementById(`plan-sum-${rowId}`);
+      if (planEl) planEl.textContent = `= ${fmtIN(c.planSum)}`;
+      const formEl = document.getElementById(`formula-${rowId}`);
+      if (formEl) formEl.textContent = c.formulaShort;
+      const totEl = document.getElementById(`row-total-${rowId}`);
+      if (totEl) totEl.textContent = fmtIN(c.total);
+
+      const bCount = document.getElementById('bannerCountedBags');
+      if (bCount) bCount.textContent = fmtIN(t.totalBags);
+      const bVar = document.getElementById('bannerVariance');
+      if (bVar) bVar.innerHTML = formatVarianceBadge(t.variance);
+      const fBlocks = document.getElementById('footerBlocks');
+      if (fBlocks) fBlocks.textContent = fmtIN(t.totalBlocks);
+      const fLoose = document.getElementById('footerLoose');
+      if (fLoose) fLoose.textContent = fmtIN(t.totalLoose);
+      const fGrand = document.getElementById('footerGrandTotal');
+      if (fGrand) fGrand.textContent = `${fmtIN(t.totalBags)} Bags`;
+
+      updateKPIs();
+      queueStackSync(stack);
     }
 
     function addRow() {
       const stack = state.stacks.find(s => s.id === state.selectedStackId);
       if (!stack) return;
-      const last = stack.rows[stack.rows.length - 1];
-      stack.rows.push({
-        id: uid(),
-        blocks: '',
-        stackPlan: last ? last.stackPlan : '12+8',
-        height: '',
-        looseBags: 0
-      });
+      stack.rows = stack.rows || [];
+      stack.rows.push({ id: uid(), blocks: '', stackPlan: '12+8', height: '', looseBags: 0 });
       saveState();
       if (typeof window.saveStackToFirestore === 'function') window.saveStackToFirestore(stack);
       renderCountingPage();
@@ -2531,34 +2469,30 @@
 
     function duplicateLastRow() {
       const stack = state.stacks.find(s => s.id === state.selectedStackId);
-      if (!stack || stack.rows.length === 0) return;
+      if (!stack || !stack.rows || stack.rows.length === 0) {
+        addRow();
+        return;
+      }
       const last = stack.rows[stack.rows.length - 1];
       stack.rows.push({
         id: uid(),
         blocks: last.blocks,
         stackPlan: last.stackPlan,
         height: last.height,
-        looseBags: last.looseBags
+        looseBags: 0
       });
       saveState();
       if (typeof window.saveStackToFirestore === 'function') window.saveStackToFirestore(stack);
       renderCountingPage();
-      updateKPIs();
-      showToast('Last row duplicated.');
     }
 
     function deleteRow(rowId) {
       const stack = state.stacks.find(s => s.id === state.selectedStackId);
       if (!stack) return;
-      if (stack.rows.length <= 1) {
-        stack.rows[0] = { id: uid(), blocks: '', stackPlan: stack.rows[0].stackPlan || '12+8', height: '', looseBags: 0 };
-      } else {
-        stack.rows = stack.rows.filter(r => r.id !== rowId);
-      }
+      stack.rows = (stack.rows || []).filter(r => r.id !== rowId);
       saveState();
       if (typeof window.saveStackToFirestore === 'function') window.saveStackToFirestore(stack);
       renderCountingPage();
-      updateKPIs();
     }
 
     function confirmClearRows() {
@@ -2566,63 +2500,53 @@
       if (!stack) return;
       openConfirm(
         'Clear All Rows',
-        `Are you sure you want to clear all counting rows for stack "${stack.stackNo}"?`,
+        `Clear all counting rows for Stack "${stack.stackNo}"?`,
         () => {
-          stack.rows = [{ id: uid(), blocks: '', stackPlan: '12+8', height: '', looseBags: 0 }];
+          stack.rows = [];
           saveState();
           if (typeof window.saveStackToFirestore === 'function') window.saveStackToFirestore(stack);
           renderCountingPage();
-          updateKPIs();
-          showToast(`Cleared rows for ${stack.stackNo}.`);
+          showToast('Rows cleared.');
         }
       );
     }
 
-    function saveAndNextStack() {
-      const current = state.stacks.find(s => s.id === state.selectedStackId);
-      if (current && typeof window.saveStackToFirestore === 'function') {
-        window.saveStackToFirestore(current);
+    // =========================================================
+    // TAB 3: PRINT / EXPORT REPORT (3 SUB-TABS)
+    // =========================================================
+    let activeReportSubTab = 'commodity';
+
+    function switchReportSubTab(subTab) {
+      activeReportSubTab = subTab;
+      ['commodity', 'summary', 'counting'].forEach(key => {
+        const btn = document.getElementById('repTab-' + key);
+        if (btn) {
+          btn.className = (key === subTab) ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
+        }
+      });
+      const searchWrap = document.getElementById('reportLiveSearchWrap');
+      if (searchWrap) {
+        searchWrap.style.display = (subTab === 'summary' || subTab === 'counting') ? 'flex' : 'none';
       }
-      saveState();
-      if (state.stacks.length <= 1) {
-        showToast('Saved! No other stacks available.');
-        return;
-      }
-      const idx = state.stacks.findIndex(s => s.id === state.selectedStackId);
-      const nextIdx = (idx + 1) % state.stacks.length;
-      state.selectedStackId = state.stacks[nextIdx].id;
-      saveState();
-      renderCountingPage();
-      updateKPIs();
-      showToast(`Saved! Switched to ${state.stacks[nextIdx].stackNo}.`);
+      renderReportPage();
     }
 
-    // =========================================================
-    // TAB 3: PRINT / EXPORT REPORT
-    // =========================================================
     function populateReportStackFilter() {
-      const sel = document.getElementById('reportStackFilter');
-      const prev = sel.value || 'ALL';
-      sel.innerHTML = `<option value="ALL">All Stacks</option>` +
-        state.stacks.map(s => `<option value="${s.id}">${esc(s.stackNo)} &mdash; ${esc(s.commodity)}</option>`).join('');
-      if (prev === 'ALL' || state.stacks.some(s => s.id === prev)) {
-        sel.value = prev;
-      } else {
-        sel.value = 'ALL';
-      }
+      // Kept for compatibility with existing callers; search is now live by Stack No.
+      return;
     }
 
     function getFilteredReportStacks() {
-      const filter = document.getElementById('reportStackFilter').value || 'ALL';
-      if (filter === 'ALL') return state.stacks;
-      return state.stacks.filter(s => s.id === filter);
+      if (activeReportSubTab === 'commodity') return state.stacks;
+      const searchEl = document.getElementById('reportStackSearch');
+      const q = (searchEl ? searchEl.value : '').trim().toLowerCase();
+      if (!q) return state.stacks;
+      return state.stacks.filter(s => (s.stackNo || '').toLowerCase().includes(q));
     }
 
     function renderReportPage() {
       const sheet = document.getElementById('reportSheet');
       const stacks = getFilteredReportStacks();
-      const showSummary = document.getElementById('chkIncludeSummary').checked;
-      const showDetails = document.getElementById('chkIncludeDetails').checked;
 
       let grandCounted = 0;
       let grandBook = 0;
@@ -2638,40 +2562,52 @@
       });
       const grandVariance = anyBook ? (grandCounted - grandBook) : null;
 
-      // Commodity-Wise Summary for Report
-      const commoditySummary = getCommoditySummary(stacks);
-      const commodityRows = commoditySummary.map(item => {
-        const stackLabel = item.stacks === 1 ? '1 Stack' : `${fmtIN(item.stacks)} Stacks`;
-        return `
-          <tr>
-            <td><strong>${esc(item.commodity)}</strong></td>
-            <td class="text-right tabular">${stackLabel}</td>
-            <td class="text-right tabular"><strong>${fmtIN(item.totalBags)} Bags</strong></td>
-          </tr>
-        `;
-      }).join('');
-      const commoditySummaryHtml = `
-        <div class="report-section-title">Commodity-Wise Summary</div>
-        <table class="report-table">
-          <thead>
-            <tr>
-              <th>Commodity</th>
-              <th class="text-right">Stacks</th>
-              <th class="text-right">Total Counted Bags</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${commodityRows || '<tr><td colspan="3" class="text-center">No stacks selected.</td></tr>'}
-            <tr style="background:var(--slate-100); font-weight:800;">
-              <td colspan="2" class="text-right">Grand Total Counted Bags:</td>
-              <td class="text-right tabular">${fmtIN(grandCounted)} Bags</td>
-            </tr>
-          </tbody>
-        </table>
-      `;
+      let contentHtml = '';
+      let reportTitle = 'Godown Stack-wise Counting Sheet';
 
-      let summaryHtml = '';
-      if (showSummary) {
+      if (activeReportSubTab === 'commodity') {
+        reportTitle = 'Commodity-Wise Summary Report';
+        const commoditySummary = getCommoditySummary(stacks);
+        const commodityRows = commoditySummary.map(item => {
+          const stackLabel = item.stacks === 1 ? '1 Stack' : `${fmtIN(item.stacks)} Stacks`;
+          const bookText = item.anyBook ? fmtIN(item.bookBags) : '-';
+          const variance = item.anyBook ? (item.totalBags - item.bookBags) : null;
+          return `
+            <tr>
+              <td><strong>${esc(item.commodity)}</strong></td>
+              <td class="text-right tabular">${stackLabel}</td>
+              <td class="text-right tabular">${bookText}</td>
+              <td class="text-right tabular"><strong>${fmtIN(item.totalBags)} Bags</strong></td>
+              <td class="text-right tabular">${formatVarianceText(variance)}</td>
+            </tr>
+          `;
+        }).join('');
+
+        contentHtml = `
+          <div class="report-section-title">1. Commodity-Wise Summary</div>
+          <table class="report-table">
+            <thead>
+              <tr>
+                <th>Commodity</th>
+                <th class="text-right">Stacks</th>
+                <th class="text-right">Book Balance</th>
+                <th class="text-right">Total Counted Bags</th>
+                <th class="text-right">Variance</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${commodityRows || '<tr><td colspan="5" class="text-center">No commodities available.</td></tr>'}
+              <tr style="background:var(--slate-100); font-weight:800;">
+                <td colspan="2" class="text-right">Grand Total:</td>
+                <td class="text-right tabular">${anyBook ? fmtIN(grandBook) : '-'}</td>
+                <td class="text-right tabular">${fmtIN(grandCounted)} Bags</td>
+                <td class="text-right tabular">${formatVarianceText(grandVariance)}</td>
+              </tr>
+            </tbody>
+          </table>
+        `;
+      } else if (activeReportSubTab === 'summary') {
+        reportTitle = 'Stack-Wise Summary Report';
         const rows = stacks.map(s => {
           const t = calcStackTotals(s);
           return `
@@ -2686,8 +2622,8 @@
           `;
         }).join('');
 
-        summaryHtml = `
-          <div class="report-section-title">Stack-Wise Summary Table</div>
+        contentHtml = `
+          <div class="report-section-title">2. Stack-Wise Summary</div>
           <table class="report-table">
             <thead>
               <tr>
@@ -2700,7 +2636,7 @@
               </tr>
             </thead>
             <tbody>
-              ${rows || '<tr><td colspan="6" class="text-center">No stacks selected.</td></tr>'}
+              ${rows || '<tr><td colspan="6" class="text-center">No matching stacks found.</td></tr>'}
               <tr style="background:var(--slate-100); font-weight:800;">
                 <td colspan="3" class="text-right">Grand Total:</td>
                 <td class="text-right tabular">${anyBook ? fmtIN(grandBook) : '-'}</td>
@@ -2710,10 +2646,8 @@
             </tbody>
           </table>
         `;
-      }
-
-      let detailsHtml = '';
-      if (showDetails) {
+      } else {
+        reportTitle = 'Godown Stack-wise Counting Sheet';
         const cards = stacks.map(s => {
           const t = calcStackTotals(s);
           const calcRows = (s.rows || []).map((r, idx) => {
@@ -2761,15 +2695,15 @@
           `;
         }).join('');
 
-        detailsHtml = `
-          <div class="report-section-title">Detailed Stack-Wise Counting Sheet</div>
-          ${cards || '<p style="color:var(--slate-500);">No stacks selected.</p>'}
+        contentHtml = `
+          <div class="report-section-title">3. Counting Sheet</div>
+          ${cards || '<p style="color:var(--slate-500); padding:12px 0;">No matching stacks found.</p>'}
         `;
       }
 
       sheet.innerHTML = `
         <div class="report-header">
-          <h2>Godown Stack-wise Counting Sheet</h2>
+          <h2>${reportTitle}</h2>
           <p>${esc(state.meta.godownName || 'Godown / Depot')}</p>
         </div>
 
@@ -2793,9 +2727,7 @@
           <span>${fmtIN(grandCounted)} Bags</span>
         </div>
 
-        ${commoditySummaryHtml}
-        ${summaryHtml}
-        ${detailsHtml}
+        ${contentHtml}
 
         <div class="signatures">
           <div>
@@ -2819,13 +2751,32 @@
 
       // Commodity-Wise Summary section
       lines.push(['COMMODITY-WISE SUMMARY'].map(csvEsc).join(','));
-      lines.push(['Commodity', 'Stacks', 'Total Counted Bags'].map(csvEsc).join(','));
+      lines.push(['Commodity', 'Stacks', 'Book Balance', 'Total Counted Bags', 'Variance'].map(csvEsc).join(','));
+      let grandBook = 0;
+      let anyBook = false;
       let grandBags = 0;
       commoditySummary.forEach(item => {
         grandBags += item.totalBags;
-        lines.push([item.commodity, item.stacks, item.totalBags].map(csvEsc).join(','));
+        if (item.anyBook) {
+          grandBook += item.bookBags;
+          anyBook = true;
+        }
+        const variance = item.anyBook ? (item.totalBags - item.bookBags) : '';
+        lines.push([
+          item.commodity,
+          item.stacks,
+          item.anyBook ? item.bookBags : '',
+          item.totalBags,
+          variance
+        ].map(csvEsc).join(','));
       });
-      lines.push(['Grand Total Counted Bags', '', grandBags].map(csvEsc).join(','));
+      lines.push([
+        'Grand Total',
+        '',
+        anyBook ? grandBook : '',
+        grandBags,
+        anyBook ? (grandBags - grandBook) : ''
+      ].map(csvEsc).join(','));
       lines.push('');
 
       // Detailed Stack-Wise Counting section
