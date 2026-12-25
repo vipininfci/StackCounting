@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Godown Stack Counting Sheet</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --navy: #0f172a;
@@ -1004,23 +1005,15 @@
         <h2>Godown Stack Counting Sheet</h2>
         <p>Multi-Godown Access Portal &bull; Sign in to continue</p>
       </div>
-      <div class="auth-tabs">
-        <button class="auth-tab active" id="authTabLogin" onclick="switchAuthMode('login')">Sign In</button>
-        <button class="auth-tab" id="authTabSignup" onclick="switchAuthMode('signup')">Register</button>
-      </div>
       <div class="auth-body">
         <div id="authError" class="auth-error"></div>
         <div id="authFirebaseNotice" class="auth-note">
-          Connected to Firebase Cloud (<strong>countingsheet-901a9</strong>). Sign in or create an account to access your godown records.
+          Connected to Firebase Cloud (<strong>countingsheet-901a9</strong>). Contact your Admin to obtain your User ID and Password.
         </div>
 
-        <div id="authNameWrap" style="display:none;">
-          <label class="form-label" for="authName">Full Name</label>
-          <input type="text" id="authName" class="input" placeholder="e.g. Rajesh Kumar" />
-        </div>
         <div>
           <label class="form-label" for="authEmail">Email / User ID</label>
-          <input type="email" id="authEmail" class="input" placeholder="e.g. xxxxxxxxx@gmail.com" autocomplete="username" />
+          <input type="email" id="authEmail" class="input" placeholder="e.g. vipininfci@gmail.com" autocomplete="username" />
         </div>
         <div>
           <label class="form-label" for="authPassword">Password</label>
@@ -1048,6 +1041,7 @@
           </div>
           <div>
             <h1>Godown Stack Counting Sheet</h1>
+            <p>Formula: (Blocks &times; Stack Plan Sum &times; Height) + Loose Bags = Row Total</p>
           </div>
         </div>
         <div class="user-bar">
@@ -1139,7 +1133,12 @@
             <h2 class="card-title">Stacks Register</h2>
             <p class="card-subtitle">Manage stacks, compare counted bags against book bags, and jump directly to counting entry.</p>
           </div>
-          <button class="btn btn-primary" onclick="openAddStackModal()">+ Add New Stack</button>
+          <div class="btn-group">
+            <button class="btn btn-outline btn-sm" onclick="downloadExcelTemplate()" title="Download sample Excel template">Template (.xlsx)</button>
+            <button class="btn btn-emerald btn-sm" onclick="triggerExcelImport()">Import Excel / CSV</button>
+            <input type="file" id="excelImportInput" accept=".xlsx,.xls,.csv" style="display:none;" onchange="handleExcelImport(event)" />
+            <button class="btn btn-primary" onclick="openAddStackModal()">+ Add New Stack</button>
+          </div>
         </div>
         <div class="card-body">
           <div class="toolbar">
@@ -1282,9 +1281,9 @@
         <div class="card-header">
           <div>
             <h2 class="card-title">Manage Supervisor User IDs</h2>
-            <p class="card-subtitle">Pre-register Supervisor emails and assign each to a godown. When they register or sign in with that exact email, they only see their assigned godown.</p>
+            <p class="card-subtitle">Only Admin can create user accounts. Create a Supervisor email &amp; password and assign them to a specific godown.</p>
           </div>
-          <button class="btn btn-primary" onclick="openUserModal()">+ Assign Supervisor</button>
+          <button class="btn btn-primary" onclick="openUserModal()">+ Create User</button>
         </div>
         <div class="card-body" style="padding:0;">
           <div class="table-wrap">
@@ -1335,7 +1334,7 @@
   <div id="userModal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-box">
       <div class="modal-header">
-        <h3 id="userModalTitle">Assign Supervisor</h3>
+        <h3 id="userModalTitle">Create User</h3>
         <button class="btn btn-outline btn-sm" onclick="closeUserModal()" aria-label="Close">&times;</button>
       </div>
       <div class="modal-body">
@@ -1346,6 +1345,10 @@
         <div>
           <label class="form-label" for="modalUserEmail">Email / User ID *</label>
           <input type="email" id="modalUserEmail" class="input" placeholder="e.g. amit@godown.com" />
+        </div>
+        <div id="modalUserPasswordWrap">
+          <label class="form-label" for="modalUserPassword">Password *</label>
+          <input type="password" id="modalUserPassword" class="input" placeholder="Minimum 6 characters" autocomplete="new-password" />
         </div>
         <div>
           <label class="form-label" for="modalUserRole">Role</label>
@@ -1361,7 +1364,7 @@
       </div>
       <div class="modal-footer">
         <button class="btn btn-outline" onclick="closeUserModal()">Cancel</button>
-        <button class="btn btn-primary" onclick="saveUserModal()">Save Assignment</button>
+        <button class="btn btn-primary" onclick="saveUserModal()">Save User</button>
       </div>
     </div>
   </div>
@@ -1451,6 +1454,9 @@
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
+    // Secondary app instance so Admin can create new user accounts without signing out
+    const secondaryApp = initializeApp(firebaseConfig, 'adminUserCreator');
+    const secondaryAuth = getAuth(secondaryApp);
 
     // Firestore collection path helpers (Rule 1 compliant)
     const colGodowns = () => collection(db, 'artifacts', appId, 'public', 'data', 'godowns');
@@ -1466,7 +1472,6 @@
     let unsubGodowns = null;
     let unsubStacks = null;
     let unsubUsers = null;
-    let authMode = 'login';
     let editingGodownId = null;
     let editingUserId = null;
 
@@ -1475,16 +1480,6 @@
       el.textContent = msg;
       el.style.display = 'block';
     }
-
-    window.switchAuthMode = function (mode) {
-      authMode = mode;
-      document.getElementById('authTabLogin').classList.toggle('active', mode === 'login');
-      document.getElementById('authTabSignup').classList.toggle('active', mode === 'signup');
-      document.getElementById('authNameWrap').style.display = mode === 'signup' ? 'block' : 'none';
-      document.getElementById('forgotPasswordWrap').style.display = mode === 'login' ? 'block' : 'none';
-      document.getElementById('authSubmitBtn').textContent = mode === 'login' ? 'Sign In' : 'Create Account';
-      document.getElementById('authError').style.display = 'none';
-    };
 
     window.handleForgotPassword = async function () {
       const email = document.getElementById('authEmail').value.trim().toLowerCase();
@@ -1507,7 +1502,6 @@
     window.handleAuthSubmit = async function () {
       const email = document.getElementById('authEmail').value.trim().toLowerCase();
       const password = document.getElementById('authPassword').value;
-      const displayName = document.getElementById('authName').value.trim();
 
       if (!email || !password) {
         showAuthError('Please enter both Email and Password.');
@@ -1516,46 +1510,13 @@
 
       try {
         document.getElementById('authError').style.display = 'none';
-        if (authMode === 'signup') {
-          const cred = await createUserWithEmailAndPassword(auth, email, password);
-          const user = cred.user;
-          const isPermAdmin = email === PERMANENT_ADMIN_EMAIL;
-          const existing = usersList.find(u => (u.email || '').toLowerCase() === email);
-          const profile = existing
-            ? {
-                ...existing,
-                id: user.uid,
-                uid: user.uid,
-                email,
-                displayName: displayName || existing.displayName || email.split('@')[0],
-                role: isPermAdmin ? 'admin' : existing.role,
-                assignedGodownId: isPermAdmin ? null : (existing.assignedGodownId || null)
-              }
-            : {
-                id: user.uid,
-                uid: user.uid,
-                email,
-                displayName: displayName || email.split('@')[0],
-                role: isPermAdmin ? 'admin' : 'supervisor',
-                assignedGodownId: isPermAdmin ? null : (godownsList[0]?.id || null)
-              };
-          await setDoc(doc(colUsers(), user.uid), profile);
-          if (existing && existing.id && existing.id !== user.uid) {
-            await deleteDoc(doc(colUsers(), existing.id));
-          }
-        } else {
-          await signInWithEmailAndPassword(auth, email, password);
-        }
+        await signInWithEmailAndPassword(auth, email, password);
       } catch (err) {
         let msg = err.message || 'Authentication failed.';
         if (err.code === 'auth/operation-not-allowed') {
           msg = 'Email/Password sign-in is not enabled in Firebase Console (Authentication → Sign-in method).';
         } else if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password' || err.code === 'auth/user-not-found') {
-          msg = 'Invalid Email or Password. If you are a new user, click the Register tab.';
-        } else if (err.code === 'auth/email-already-in-use') {
-          msg = 'This email is already registered. Please sign in instead.';
-        } else if (err.code === 'auth/weak-password') {
-          msg = 'Password should be at least 6 characters.';
+          msg = 'Invalid Email or Password. Contact your Admin if you do not have an account.';
         }
         showAuthError(msg);
       }
@@ -1796,15 +1757,53 @@
     window.openUserModal = function (id) {
       editingUserId = id || null;
       const u = usersList.find(x => x.id === id);
-      document.getElementById('userModalTitle').textContent = u ? 'Edit User Assignment' : 'Assign Supervisor';
+      document.getElementById('userModalTitle').textContent = u ? 'Edit User Assignment' : 'Create New User';
       document.getElementById('modalUserName').value = u ? (u.displayName || '') : '';
       document.getElementById('modalUserEmail').value = u ? (u.email || '') : '';
+      document.getElementById('modalUserEmail').disabled = !!u;
+      document.getElementById('modalUserPassword').value = '';
+      document.getElementById('modalUserPasswordWrap').style.display = u ? 'none' : 'block';
       document.getElementById('modalUserRole').value = u ? (u.role || 'supervisor') : 'supervisor';
       const sel = document.getElementById('modalUserGodown');
       sel.innerHTML = godownsList.map(g => `<option value="${g.id}">${esc(g.name)}</option>`).join('');
       if (u && u.assignedGodownId) sel.value = u.assignedGodownId;
       toggleModalGodownSelect();
       document.getElementById('userModal').classList.add('open');
+    };
+    window.closeUserModal = () => document.getElementById('userModal').classList.remove('open');
+    window.saveUserModal = async function () {
+      if (!currentUser || currentProfile?.role !== 'admin') return;
+      const displayName = document.getElementById('modalUserName').value.trim();
+      const email = document.getElementById('modalUserEmail').value.trim().toLowerCase();
+      const password = document.getElementById('modalUserPassword').value;
+      const role = email === PERMANENT_ADMIN_EMAIL ? 'admin' : document.getElementById('modalUserRole').value;
+      const assignedGodownId = role === 'admin' ? null : document.getElementById('modalUserGodown').value;
+      if (!displayName || !email) { showToast('Please enter Name and Email.'); return; }
+
+      try {
+        if (editingUserId) {
+          await setDoc(doc(colUsers(), editingUserId), { id: editingUserId, uid: editingUserId, displayName, email, role, assignedGodownId });
+          closeUserModal();
+          showToast(`Updated ${displayName}.`);
+        } else {
+          if (!password || password.length < 6) {
+            showToast('Password must be at least 6 characters.');
+            return;
+          }
+          const cred = await createUserWithEmailAndPassword(secondaryAuth, email, password);
+          const newUid = cred.user.uid;
+          await signOut(secondaryAuth);
+          await setDoc(doc(colUsers(), newUid), { id: newUid, uid: newUid, displayName, email, role, assignedGodownId });
+          closeUserModal();
+          showToast(`Created user ${displayName} (${email}).`);
+        }
+      } catch (err) {
+        let msg = err.message || 'Could not save user.';
+        if (err.code === 'auth/email-already-in-use') msg = 'This email already has an account.';
+        if (err.code === 'auth/weak-password') msg = 'Password must be at least 6 characters.';
+        if (err.code === 'auth/invalid-email') msg = 'Please enter a valid email address.';
+        showToast(msg);
+      }
     };
     window.closeUserModal = () => document.getElementById('userModal').classList.remove('open');
     window.saveUserModal = async function () {
@@ -2865,6 +2864,141 @@
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
       showToast('CSV file exported successfully.');
+    }
+
+    // =========================================================
+    // EXCEL / CSV BULK IMPORT & TEMPLATE
+    // =========================================================
+    function downloadExcelTemplate() {
+      if (typeof XLSX === 'undefined') {
+        showToast('Excel library not loaded. Please check your internet connection.');
+        return;
+      }
+      const rows = [
+        ['Stack No.', 'Commodity', 'Number of Bags', 'Date of Storage'],
+        ['S-04', 'RRC 2026-27', 3480, '2026-11-15'],
+        ['S-05', 'Wheat RMS 2026-27', 2900, '2026-05-10']
+      ];
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+      ws['!cols'] = [{ wch: 14 }, { wch: 24 }, { wch: 18 }, { wch: 18 }];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Stacks');
+      XLSX.writeFile(wb, 'Godown_Stacks_Template.xlsx');
+      showToast('Template downloaded.');
+    }
+
+    function triggerExcelImport() {
+      document.getElementById('excelImportInput').click();
+    }
+
+    function formatExcelDate(val) {
+      if (!val && val !== 0) return '';
+      if (typeof val === 'number' && typeof XLSX !== 'undefined' && XLSX.SSF) {
+        const d = XLSX.SSF.parse_date_code(val);
+        if (d) {
+          return `${String(d.y).padStart(4, '0')}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}`;
+        }
+      }
+      const s = String(val).trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+      const dm = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+      if (dm) {
+        return `${dm[3]}-${dm[2].padStart(2, '0')}-${dm[1].padStart(2, '0')}`;
+      }
+      return s;
+    }
+
+    function handleExcelImport(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      if (typeof XLSX === 'undefined') {
+        showToast('Excel library not loaded. Please check your internet connection.');
+        event.target.value = '';
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const sheetName = workbook.SheetNames[0];
+          const sheet = workbook.Sheets[sheetName];
+          const rawRows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+
+          if (!rawRows || rawRows.length === 0) {
+            showToast('The uploaded file is empty.');
+            return;
+          }
+
+          let addedCount = 0;
+          let updatedCount = 0;
+          let skippedCount = 0;
+
+          rawRows.forEach(row => {
+            const norm = {};
+            Object.keys(row).forEach(k => {
+              norm[k.toLowerCase().replace(/[^a-z0-9]/g, '')] = row[k];
+            });
+
+            const stackNo = String(
+              norm['stackno'] ?? norm['stacknumber'] ?? norm['stack'] ?? ''
+            ).trim();
+            const commodity = String(
+              norm['commodity'] ?? norm['item'] ?? norm['crop'] ?? ''
+            ).trim();
+            const bagsRaw = norm['numberofbags'] ?? norm['noofbags'] ?? norm['bags'] ?? norm['bookbags'] ?? norm['qty'] ?? '';
+            const bookBags = (bagsRaw === '' || bagsRaw === null || isNaN(Number(String(bagsRaw).replace(/,/g, ''))))
+              ? null
+              : parseInt(String(bagsRaw).replace(/,/g, ''), 10);
+            const dateRaw = norm['dateofstorage'] ?? norm['storagedate'] ?? norm['date'] ?? '';
+            const dateOfStorage = formatExcelDate(dateRaw);
+
+            if (!stackNo || !commodity) {
+              skippedCount++;
+              return;
+            }
+
+            const existing = state.stacks.find(s => (s.stackNo || '').toLowerCase() === stackNo.toLowerCase());
+            if (existing) {
+              existing.commodity = commodity;
+              if (bookBags !== null) existing.bookBags = bookBags;
+              if (dateOfStorage) existing.dateOfStorage = dateOfStorage;
+              updatedCount++;
+            } else {
+              state.stacks.push({
+                id: uid(),
+                stackNo,
+                commodity,
+                dateOfStorage: dateOfStorage || (state.meta.countingDate || ''),
+                bookBags,
+                rows: [
+                  { id: uid(), blocks: '', stackPlan: '12+8', height: '', looseBags: 0 }
+                ]
+              });
+              addedCount++;
+            }
+          });
+
+          if (addedCount === 0 && updatedCount === 0) {
+            showToast('No valid rows found. Use columns: Stack No., Commodity, Number of Bags, Date of Storage.');
+            return;
+          }
+
+          ensureSelectedStack();
+          saveState();
+          renderStacksTable();
+          renderCountingPage();
+          populateReportStackFilter();
+          renderReportPage();
+          showToast(`Imported: ${addedCount} added, ${updatedCount} updated${skippedCount ? `, ${skippedCount} skipped` : ''}.`);
+        } catch (err) {
+          console.error('Excel import error:', err);
+          showToast('Error reading Excel/CSV file.');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+      event.target.value = '';
     }
 
     // Backup & Restore JSON
